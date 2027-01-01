@@ -979,7 +979,16 @@
    "audio": "audio/l42.m4a",
    "sourceName": "ב'ה, סידור עם דא''ח 'שער הציצית' א'.m4a",
    "driveId": "1LtvR_uClmTn9UDUmyD5yR37PQpf7FolE",
-   "pending": true
+   "pending": true,
+   "sources": [
+    {
+     "title": "סידור עם דא״ח — דיני ציצית",
+     "ref": "סדר תפילות מכל השנה, סידור עם דא״ח, חלק א׳ (הוצאת תשע״ט), עמ׳ 62",
+     "p": [],
+     "url": "https://www.hebrewbooks.org/pdfpager.aspx?req=60793&st=&pgnum=62&hilite=",
+     "urlLabel": "הדף הסרוק — HebrewBooks"
+    }
+   ]
   },
   {
    "id": "l43",
