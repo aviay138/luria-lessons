@@ -255,7 +255,7 @@ ${body}
 <script src="${asset('assets/playlist.js')}" defer></script>
 <script src="${asset('assets/app.js')}" defer></script>
 <script src="${asset('assets/sync.js')}" defer></script>
-<script>(function(){var h=location.hostname;var d=/(^|\.)avihaydigital\.com$/.test(h)?'.avihaydigital.com':(h==='aviay138.github.io'?'aviay138.github.io':'');if(/[?&]gc_off=1/.test(location.search)&&d)document.cookie='gc_off=1;path=/;domain='+d+';max-age=315360000;samesite=lax';if(/(^|;\s*)gc_off=1/.test(document.cookie))return;var s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://luria.goatcounter.com/count');document.head.appendChild(s)})();</script>
+<script>(function(){var h=location.hostname;var d=/(^|\\.)avihaydigital\\.com$/.test(h)?'.avihaydigital.com':(h==='aviay138.github.io'?'aviay138.github.io':'');if(/[?&]gc_off=1/.test(location.search)&&d)document.cookie='gc_off=1;path=/;domain='+d+';max-age=315360000;samesite=lax';if(/(^|;\\s*)gc_off=1/.test(document.cookie))return;var s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://luria.goatcounter.com/count');document.head.appendChild(s)})();</script>
 </body>
 </html>
 `;
