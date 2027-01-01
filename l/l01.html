@@ -45,12 +45,25 @@
     <p class="kicker">שיחתי · שיעור א</p>
     <h1>מעשה מחיגר א׳ — עצמאות, נפילה וצמיחה</h1>
     <p class="meta">1:12 שע׳</p>
-    <div class="player is-empty">
-      <div class="row">
-        <span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-        <div class="seek-static"><span class="cap">כאן יופיע נגן ההקלטה</span></div>
+    <div class="player" data-player data-id="l01" data-src="../audio/l01.m4a">
+    <div class="row">
+      <button class="pbtn" type="button" data-act="toggle" aria-label="נגן או השהה">
+        <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>
+      </button>
+      <div class="seek">
+        <input type="range" min="0" max="1000" value="0" step="1" aria-label="מיקום בהקלטה" data-act="seek">
+        <div class="times"><time data-cur>0:00</time><time data-tot></time></div>
       </div>
     </div>
+    <div class="row row2">
+      <button class="chipbtn" type="button" data-act="back" aria-label="אחורה 15 שניות">‑15</button>
+      <button class="chipbtn" type="button" data-act="fwd" aria-label="קדימה 15 שניות">+15</button>
+      <button class="chipbtn" type="button" data-act="rate" aria-label="מהירות השמעה">1×</button>
+      <button class="chipbtn ghost" type="button" data-act="listened" aria-pressed="false">סמנו כשמעתי</button>
+      <a class="chipbtn ghost dl" href="../audio/l01.m4a" download>הורדה</a>
+    </div>
+  </div>
     <div class="pending-note">הסיכום והמקורות של השיעור הזה בעבודה, ויופיעו כאן בקרוב. בינתיים אפשר לשמוע את ההקלטה.</div>
     
     
