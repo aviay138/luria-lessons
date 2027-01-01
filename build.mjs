@@ -18,6 +18,7 @@ import { SUBJECTS, FALLBACK, OVERRIDE, RULES, POETS, POET_REST } from './subject
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const data = JSON.parse(readFileSync(join(ROOT, 'data/lessons.json'), 'utf8'));
 const site = data.site || {};
+const AUDIO_BASE = 'https://audio.avihaydigital.com/';
 const BASE = (site.url || 'https://luria.avihaydigital.com').replace(/\/$/, '');
 const frames = (data.topics || []).slice(); // המסגרות שבהן נמסרו השיעורים
 const demo = data.demoLesson || null;
@@ -132,7 +133,7 @@ const out = (rel, content) => {
 out(
   'assets/playlist.js',
   `window.LURIA=${JSON.stringify(
-    lessons.map((l) => ({ id: l.id, src: l.audio ? '/' + l.audio : '', title: l.title, sub: subjectOf(l).name, href: lessonHref(l), dur: l.duration || 0 }))
+    lessons.map((l) => ({ id: l.id, src: l.audio ? AUDIO_BASE + l.audio : '', title: l.title, sub: subjectOf(l).name, href: lessonHref(l), dur: l.duration || 0 }))
   )};\n`
 );
 
@@ -254,7 +255,7 @@ function controls(l, prev, next) {
       <button type="button" data-act="rate" aria-label="מהירות השמעה 1×"><b data-rate>1×</b></button>
       <button type="button" data-act="auto" aria-pressed="true">מנגן ברצף</button>
       <button type="button" data-act="listened" aria-pressed="false">שמעתי</button>
-      <a href="/${esc(l.audio)}" download>הורדה</a>
+      <a href="${AUDIO_BASE}${esc(l.audio)}" download>הורדה</a>
     </div>`;
 }
 
@@ -375,7 +376,7 @@ function lessonPage(l, opts = {}) {
   const body = `<section class="stage" aria-label="נגן השיעור">
   <div class="track" data-deck>
     ${ghost(prev, 'prev')}
-    <article class="sheet" data-player data-id="${esc(l.id)}" data-src="${l.audio ? '/' + esc(l.audio) : ''}" data-dur="${l.duration || 0}">
+    <article class="sheet" data-player data-id="${esc(l.id)}" data-src="${l.audio ? AUDIO_BASE + esc(l.audio) : ''}" data-dur="${l.duration || 0}">
       ${s ? `<p class="sheet-sub"><a href="${subHref(s)}">${esc(s.name)}</a></p>` : `<p class="sheet-sub">${opts.demo ? 'תצוגת דוגמה' : ''}</p>`}
       <h1 class="h1">${esc(l.title)}</h1>
       ${metaHTML(metaLine(l))}
@@ -713,7 +714,7 @@ out(
   ) + '\n'
 );
 
-const noFile = lessons.filter((l) => l.audio && !existsSync(join(ROOT, l.audio)));
+const noFile = AUDIO_BASE ? [] : lessons.filter((l) => l.audio && !existsSync(join(ROOT, l.audio)));
 console.log(`built ${written.length} files · ${lessons.length} lessons · ${subjects.length} subjects · ${videos.length} videos`);
 for (const s of subjects) console.log(`  ${s.slug}: ${s.items.map((l) => l.id).join(' ')}${s.videos.length ? ` + ${s.videos.length} videos` : ''}`);
 if (unsorted.length) console.log('! לא שויכו לנושא (להוסיף ב-subjects.mjs): ' + unsorted.map((l) => `${l.id} ${l.title}`).join(' | '));
