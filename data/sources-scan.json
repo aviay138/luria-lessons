@@ -1,0 +1,100 @@
+{
+ "updated": "2027-01-01",
+ "sources": [
+  {
+   "source": "yhtsfat.org.il",
+   "status": "done",
+   "pages_crawled": 58,
+   "urls_seen": 636,
+   "found": 4,
+   "really_his": 4,
+   "new": 4,
+   "media": "youtube embed only",
+   "ingested": [
+    "v:OeJZWrGWLsA",
+    "v:IpvO_7uY2eA",
+    "v:RvcH2xqwyTw",
+    "v:YprMIAopTxg"
+   ],
+   "note": "site search ?s=לוריא and the whole -shiurim archive; his posts carry his name in the title"
+  },
+  {
+   "source": "yrg.org.il + Spreaker (ישיבת רמת גן)",
+   "status": "done",
+   "found": 1,
+   "really_his": 1,
+   "new": 1,
+   "media": "spreaker mp3 (downloadable)",
+   "ingested": [
+    "l50"
+   ],
+   "note": "site search returns 0 for his name; the מתמוני הספירה show has 49 episodes, one is his"
+  },
+  {
+   "source": "otniel.org + ערוץ עתניאל",
+   "status": "done",
+   "found": 1,
+   "really_his": 1,
+   "new": 1,
+   "media": "youtube embed only",
+   "ingested": [
+    "v:3b01rztVYCA"
+   ],
+   "note": "site pages (all-lessons, all-vid-series) never mention him; the channel has his ניצוצות episode"
+  },
+  {
+   "source": "ערוץ ישיבת ההסדר צפת (דרך glat.tube)",
+   "status": "partial",
+   "found": 1,
+   "really_his": 1,
+   "new": 1,
+   "media": "youtube embed only",
+   "ingested": [
+    "v:VhQfiqMDy6g"
+   ],
+   "note": "glat.tube search is empty; found via web search"
+  },
+  {
+   "source": "yadharavnissim.com",
+   "status": "done",
+   "found": 0,
+   "note": "site search for לוריא: no results"
+  },
+  {
+   "source": "mtsfat.org.il (מדרשת צפת / תכלת)",
+   "status": "done",
+   "found": 0,
+   "note": "site search: no results"
+  },
+  {
+   "source": "kolltorah.com/teacher/1399",
+   "status": "done",
+   "found": 0,
+   "note": "teacher page shows 0 lessons"
+  },
+  {
+   "source": "shakio.org",
+   "status": "done",
+   "found": 0,
+   "note": "the prayer course is taught by other people"
+  },
+  {
+   "source": "חבורת ירוחם / מתיבתא",
+   "status": "done",
+   "found": 0,
+   "note": "no search results with his name"
+  },
+  {
+   "source": "ykarmiel.co.il",
+   "status": "done",
+   "found": 0,
+   "note": "lesson library lists only הרב ידיד and הרב נאה; channel not yet checked"
+  },
+  {
+   "source": "מתת",
+   "status": "blocked",
+   "found": 0,
+   "note": "institution not identified - need the exact name or a link"
+  }
+ ]
+}
