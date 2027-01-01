@@ -3,25 +3,25 @@
  * build.mjs — בונה את האתר הסטטי מתוך data/lessons.json
  *
  * הרצה:  node build.mjs
- * פלט:   index.html, t/<slug>.html, l/<id>.html, sitemap.xml, robots.txt, 404.html
+ * פלט:   index.html, lessons.html, videos.html, t/<slug>.html, l/<id>.html, v/<yt>.html,
+ *        assets/playlist.js, sitemap.xml, robots.txt, manifest.webmanifest, 404.html
  *
  * אין צורך בהתקנות. כל שיעור חדש = קובץ שמע בתיקיית audio/ + רשומה ב-data/lessons.json,
- * ואז `node build.mjs`.
+ * ואז `node build.mjs`. המיון לנושאי תוכן נעשה ב-subjects.mjs, אוטומטית לפי הכותרת.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SUBJECTS, FALLBACK, OVERRIDE, RULES, POETS, POET_REST } from './subjects.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const data = JSON.parse(readFileSync(join(ROOT, 'data/lessons.json'), 'utf8'));
 const site = data.site || {};
 const BASE = (site.url || 'https://luria.avihaydigital.com').replace(/\/$/, '');
-const topics = (data.topics || []).slice();
-const lessons = (data.lessons || [])
-  .slice()
-  .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id).localeCompare(String(b.id)));
+const frames = (data.topics || []).slice(); // המסגרות שבהן נמסרו השיעורים
 const demo = data.demoLesson || null;
-const videos = (data.videos || []).slice();
+const RAV = 'הרב אב״י לוריא';
 
 const esc = (s) =>
   String(s ?? '')
@@ -29,9 +29,6 @@ const esc = (s) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-
-const HEB = ['א','ב','ג','ד','ה','ו','ז','ח','ט','י','יא','יב','יג','יד','טו','טז','יז','יח','יט','כ','כא','כב','כג','כד','כה'];
-const hebNum = (i) => HEB[i] || String(i + 1);
 
 const slugify = (s) =>
   String(s)
@@ -41,125 +38,250 @@ const slugify = (s) =>
     .replace(/[^a-z0-9\u0590-\u05FF]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-const topicOf = (name) => topics.find((t) => t.name === name) || null;
-const topicSlug = (t) => t.slug || slugify(t.name);
-const topicHref = (t, prefix = '') => `${prefix}t/${topicSlug(t)}.html`;
-const lessonHref = (l, prefix = '') => `${prefix}l/${l.id}.html`;
+const count = (n, one, two, many) => (n === 1 ? one : n === 2 ? two : `${n} ${many}`);
+const nLessons = (n) => count(n, 'שיעור אחד', 'שני שיעורים', 'שיעורים');
+const nVideos = (n) => count(n, 'סרטון אחד', 'שני סרטונים', 'סרטונים');
 
 const fmtDur = (sec) => {
   if (!sec) return '';
-  const s = Math.round(sec);
-  const h = Math.floor(s / 3600);
-  const m = Math.round((s % 3600) / 60);
-  if (h) return `${h}:${String(m).padStart(2, '0')} שע׳`;
-  return `${m} דק׳`;
+  const total = Math.round(sec / 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} דקות`;
+  const hh = h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : `${h} שעות`;
+  return m ? `${hh} ו־${m} דק׳` : hh;
 };
 
-const fmtDate = (iso) => {
+const fmtDate = (iso, opt = { day: 'numeric', month: 'long', year: 'numeric' }) => {
   if (!iso) return '';
   const d = new Date(iso + 'T12:00:00');
-  if (isNaN(d)) return iso;
-  return d.toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+  return isNaN(d) ? iso : d.toLocaleDateString('he-IL', opt);
+};
+
+/* ---------------------------------------------------------------- content model */
+
+const unsorted = [];
+function subjectSlug(l) {
+  const known = (s) => SUBJECTS.find((x) => x.slug === s || x.name === s);
+  const manual = known(OVERRIDE[l.id]) || known(l.subject);
+  if (manual) return manual.slug;
+  const hit = RULES.find(([re]) => re.test(l.title || ''));
+  if (hit) return hit[1];
+  unsorted.push(l);
+  return FALLBACK.slug;
+}
+
+/* ניקוי תצוגה של כותרות שהגיעו מיוטיוב. הנתונים עצמם לא משתנים */
+const cleanTitle = (t) =>
+  String(t || '')
+    .replace(/(\s*·\s*){2,}/g, ' · ')
+    .replace(/^[\s:·-]+/, '')
+    .replace(/\s+מאת\s*$/, '')
+    .replace(/\s*!!\s*·\s*/, '! ')
+    .replace(/(\S)- /g, '$1 - ')
+    .replace(/ - /g, ' – ')
+    .replace(/\s*\/\s*/g, ' / ')
+    .replace(/ · /g, '\u00a0· ')
+    .trim();
+
+const byDate = (a, b) =>
+  String(a.date || '').localeCompare(String(b.date || '')) || String(a.id).localeCompare(String(b.id), 'en', { numeric: true });
+
+const rawLessons = (data.lessons || []).slice().sort(byDate).map((l) => ({ ...l, sub: subjectSlug(l) }));
+const poetOf = (v) => (POETS.find(([re]) => re.test(v.title)) || [null, POET_REST])[1];
+const rawVideos = (data.videos || []).map((v) => ({ ...v, title: cleanTitle(v.title), poet: poetOf(v) }));
+const poets = [...POETS.map((p) => p[1]), POET_REST]
+  .map((name) => ({ name, items: rawVideos.filter((v) => v.poet === name) }))
+  .filter((p) => p.items.length);
+const videos = poets.flatMap((p) => p.items);
+
+const subjects = [...SUBJECTS, FALLBACK]
+  .map((s) => {
+    const rank = (l) => {
+      const i = (s.order || []).indexOf(l.id);
+      return i < 0 ? 1e6 : i;
+    };
+    const items = rawLessons.filter((l) => l.sub === s.slug).sort((a, b) => rank(a) - rank(b));
+    return { ...s, items, videos: s.videos ? videos : [] };
+  })
+  .filter((s) => s.items.length || s.videos.length);
+
+/* רצף ההאזנה של כל האתר: נושא אחרי נושא */
+const lessons = subjects.flatMap((s) => s.items);
+const subjectOf = (l) => subjects.find((s) => s.slug === l.sub) || null;
+const frameOf = (l) => frames.find((t) => t.name === l.topic) || null;
+/* "שיעורים נוספים" הוא סל שאריות ולא מסגרת של ממש, ולכן לא מוצג כמקום מסירה */
+const realFrame = (t) => !!t && t.slug !== 'others';
+const frameSlug = (t) => t.slug || slugify(t.name);
+
+const subHref = (s) => `/t/${s.slug}.html`;
+const frameHref = (t) => `/t/${frameSlug(t)}.html`;
+const lessonHref = (l) => `/l/${l.id}.html`;
+const videoHref = (v) => `/v/${v.yt}.html`;
+
+/* ---------------------------------------------------------------- output */
+
+const written = [];
+const out = (rel, content) => {
+  const p = join(ROOT, rel);
+  mkdirSync(dirname(p), { recursive: true });
+  writeFileSync(p, content);
+  written.push(rel);
+};
+
+out(
+  'assets/playlist.js',
+  `window.LURIA=${JSON.stringify(
+    lessons.map((l) => ({ id: l.id, src: l.audio ? '/' + l.audio : '', title: l.title, sub: subjectOf(l).name, href: lessonHref(l), dur: l.duration || 0 }))
+  )};\n`
+);
+
+const ver = (rel) => createHash('sha1').update(readFileSync(join(ROOT, rel))).digest('hex').slice(0, 8);
+const asset = (rel) => `/${rel}?v=${ver(rel)}`;
+
+/* ---------------------------------------------------------------- icons */
+
+const svg = (d, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IC = {
+  play: svg('<path d="M7.5 4.6v14.8L19.6 12z"/>', 'ic-play'),
+  pause: svg('<path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/>', 'ic-pause'),
+  // האתר נקרא מימין לשמאל: הבא נמצא משמאל
+  next: svg('<path d="M18 5.2v13.6L8.4 12zM5.4 5.2h2v13.6h-2z"/>'),
+  prev: svg('<path d="M6 5.2v13.6l9.6-6.8zM16.6 5.2h2v13.6h-2z"/>'),
+  search: svg('<path d="M10.5 4a6.5 6.5 0 1 0 4 11.6l4.5 4.5 1.4-1.4-4.5-4.5A6.5 6.5 0 0 0 10.5 4zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/>'),
 };
 
 /* ---------------------------------------------------------------- shell */
 
-function shell({ title, desc, canonical, body, prefix = '', bodyClass = '', extraHead = '', noindex = false }) {
-  const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline || ''}`;
+function shell({ title, desc, path, body, bodyClass = '', tone = '', extraHead = '', noindex = false, nav = '' }) {
+  const fullTitle = title ? `${title} · ${site.name}` : site.name;
+  const d = esc(desc || site.description || '');
+  const url = esc(BASE + path);
+  const link = (key, href, label) => `<a href="${href}"${nav === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(fullTitle)}</title>
-<meta name="description" content="${esc(desc || site.description || '')}">
-<link rel="canonical" href="${esc(canonical || BASE + '/')}">
-${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow">'}
-<meta name="theme-color" content="#0a7aa6">
+<meta name="description" content="${d}">
+<link rel="canonical" href="${url}">
+<meta name="robots" content="${noindex ? 'noindex' : 'index'},follow">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(fullTitle)}">
-<meta property="og:description" content="${esc(desc || site.description || '')}">
-<meta property="og:url" content="${esc(canonical || BASE + '/')}">
+<meta property="og:description" content="${d}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${BASE}/assets/img/og.jpg">
 <meta property="og:locale" content="he_IL">
-<meta name="twitter:card" content="summary">
-<link rel="icon" href="${prefix}assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="${prefix}assets/icon.svg">
-<link rel="manifest" href="${prefix}manifest.webmanifest">
-<link rel="preload" href="${prefix}fonts/noto-serif-hebrew-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="${prefix}fonts/assistant-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="${prefix}fonts/ruhl-he-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${prefix}assets/style.css?v=6">
-${extraHead}
-</head>
-<body class="${bodyClass}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/frank-he.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-he-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${asset('assets/style.css')}">
+${extraHead}</head>
+<body class="${bodyClass}"${tone ? ` style="--tone:${tone}"` : ''}>
+<a class="skip" href="#page">דילוג לתוכן</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/">${RAV}</a>
+    <nav class="nav" aria-label="ניווט ראשי">
+      ${link('topics', '/#topics', 'נושאים')}
+      ${link('lessons', '/lessons.html', 'כל השיעורים')}
+      ${link('videos', '/videos.html', 'וידאו')}
+    </nav>
+  </div>
+</header>
+<main id="page" tabindex="-1">
 ${body}
-<script src="${prefix}assets/app.js?v=3" defer></script>
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p class="foot-name">${esc(site.name)}</p>
+    <nav class="foot-nav" aria-label="קישורים נוספים">
+      <a href="/#about">על האתר</a>
+      <a href="/legal.html">נגישות, פרטיות ותנאים</a>
+    </nav>
+  </div>
+</footer>
+<div class="sr" id="live" aria-live="polite"></div>
+<script src="${asset('assets/playlist.js')}" defer></script>
+<script src="${asset('assets/app.js')}" defer></script>
 </body>
 </html>
 `;
 }
 
-const header = (prefix = '') => `<header class="top" id="topbar">
-  <div class="wrap top-in">
-    <a class="brand" href="${prefix}index.html">
-      <span class="mark" aria-hidden="true"></span>
-      <span class="brand-txt">${esc(site.name)}</span>
-    </a>
-    <nav class="nav" aria-label="ניווט ראשי">
-      <a href="${prefix}index.html#topics">נושאים</a>
-      <a href="${prefix}index.html#lessons">שיעורים</a>
-      <a href="${prefix}videos.html">וידאו</a>
-      <a href="${prefix}index.html#about">אודות</a>
-    </nav>
-  </div>
-</header>`;
-
-const footer = (prefix = '') => `<footer class="foot">
-  <div class="wrap">
-    <p class="foot-name">${esc(site.name)}</p>
-    <p class="foot-sub">${esc(site.footer || 'שיעורים מוקלטים, מסודרים לפי נושאים, עם סיכום כתוב לכל שיעור.')}</p>
-    <p class="foot-min">${esc(site.rav || '')}</p>
-    <p class="foot-min"><a href="/legal.html" style="color:inherit">נגישות, פרטיות ותנאים</a></p>
-  </div>
-</footer>`;
-
-const divider = `<div class="divider" aria-hidden="true"><span></span></div>`;
-
 /* ---------------------------------------------------------------- player */
 
-function player(l, prefix = '') {
-  if (!l.audio) {
-    return `<div class="player is-empty">
-      <div class="row">
-        <span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-        <div class="seek-static"><span class="cap">כאן יופיע נגן ההקלטה</span></div>
-      </div>
-    </div>`;
-  }
-  const dur = l.duration ? fmtDur(l.duration) : '';
-  return `<div class="player" data-player data-id="${esc(l.id)}" data-src="${prefix}${esc(l.audio)}" data-title="${esc(l.title)}">
-    <div class="row">
-      <button class="pbtn" type="button" data-act="toggle" aria-label="נגן או השהה">
-        <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-        <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>
-      </button>
-      <div class="seek">
-        <input type="range" min="0" max="1000" value="0" step="1" aria-label="מיקום בהקלטה" data-act="seek">
-        <div class="times"><time data-cur>0:00</time><time data-tot>${dur ? '' : '0:00'}</time></div>
-      </div>
+const seekHTML = (l) => `<div class="seek">
+      <div class="coil" aria-hidden="true"></div>
+      <input type="range" min="0" max="1000" value="0" step="1" aria-label="מיקום בהקלטה" data-act="seek">
     </div>
-    <div class="row row2">
-      <button class="chipbtn" type="button" data-act="back" aria-label="אחורה 15 שניות">‑15</button>
-      <button class="chipbtn" type="button" data-act="fwd" aria-label="קדימה 15 שניות">+15</button>
-      <button class="chipbtn" type="button" data-act="rate" aria-label="מהירות השמעה">1×</button>
-      <button class="chipbtn ghost" type="button" data-act="listened" aria-pressed="false">סמנו כשמעתי</button>
-      <a class="chipbtn ghost dl" href="${prefix}${esc(l.audio)}" download>הורדה</a>
-    </div>
-  </div>`;
+    <div class="times"><time data-cur>0:00</time><time data-tot>${clock(l.duration)}</time></div>`;
+
+function clock(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const p = (n) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
 }
 
-/* ---------------------------------------------------------------- summary */
+const step = (kind, target, href) => {
+  const label = kind === 'next' ? 'הבא' : 'הקודם';
+  return target
+    ? `<a class="step" data-step="${kind}" href="${href}" aria-label="השיעור ${label}: ${esc(target.title)}">${IC[kind]}<span>${label}</span></a>`
+    : `<span class="step is-off" aria-hidden="true">${IC[kind]}<span>${label}</span></span>`;
+};
+
+function controls(l, prev, next) {
+  if (!l.audio) {
+    return `<p class="noaudio">ההקלטה של השיעור הזה עוד לא הועלתה.</p>
+    <div class="ctl">${step('prev', prev, prev && lessonHref(prev))}<span></span>${step('next', next, next && lessonHref(next))}</div>`;
+  }
+  return `${seekHTML(l)}
+    <div class="ctl">
+      ${step('prev', prev, prev && lessonHref(prev))}
+      <button class="jump" type="button" data-act="back" aria-label="15 שניות אחורה"><b>15−</b></button>
+      <button class="pbtn" type="button" data-act="toggle" aria-label="ניגון">${IC.play}${IC.pause}</button>
+      <button class="jump" type="button" data-act="fwd" aria-label="15 שניות קדימה"><b>15+</b></button>
+      ${step('next', next, next && lessonHref(next))}
+    </div>
+    <div class="opts">
+      <button type="button" data-act="rate" aria-label="מהירות השמעה 1×"><b data-rate>1×</b></button>
+      <button type="button" data-act="auto" aria-pressed="true">מנגן ברצף</button>
+      <button type="button" data-act="listened" aria-pressed="false">שמעתי</button>
+      <a href="/${esc(l.audio)}" download>הורדה</a>
+    </div>`;
+}
+
+const posLabel = (l) => {
+  const s = subjectOf(l);
+  if (!s) return '';
+  return s.items.length > 1 ? `שיעור ${s.items.indexOf(l) + 1} מתוך ${s.items.length}` : '';
+};
+const metaLine = (l) => [posLabel(l), fmtDur(l.duration), l.date ? fmtDate(l.date) : ''].filter(Boolean);
+const metaHTML = (bits) => `<p class="meta">${bits.map((b) => `<span>${esc(b)}</span>`).join('')}</p>`;
+
+/* הדף השכן שמציץ מהצד ונכנס בדפדוף. אותו מבנה כמו הדף עצמו, בלי פקדים פעילים */
+const ghost = (l, side) => {
+  if (!l) return `<div class="sheet ghost is-none" aria-hidden="true"></div>`;
+  const s = subjectOf(l);
+  return `<div class="sheet ghost" data-side="${side}" aria-hidden="true" style="--tone:${s.tone}">
+    <p class="sheet-sub">${esc(s.name)}</p>
+    <p class="h1">${esc(l.title)}</p>
+    ${metaHTML(metaLine(l))}
+    <div class="sheet-ctl"><div class="seek"><div class="coil"></div></div><div class="times"><span>0:00</span><span>${clock(l.duration)}</span></div>
+      <div class="ctl"><span class="step">${IC.prev}<span>הקודם</span></span><span class="jump"><b>15−</b></span><span class="pbtn">${IC.play}</span><span class="jump"><b>15+</b></span><span class="step">${IC.next}<span>הבא</span></span></div>
+      <div class="opts"><span>&nbsp;</span></div>
+    </div>
+  </div>`;
+};
+
+/* ---------------------------------------------------------------- summary + sources */
 
 function summaryHTML(l) {
   const s = l.summary || {};
@@ -175,439 +297,423 @@ function summaryHTML(l) {
   return parts.join('\n');
 }
 
+const hasSources = (l) => !!((l.sources && l.sources.length) || (l.files && l.files.length));
+
 function sourcesHTML(l) {
-  const list = l.sources || [];
-  const files = l.files || [];
-  if (!list.length && !files.length) return '';
-  const body = list
+  if (!hasSources(l)) return '';
+  const body = (l.sources || [])
     .map(
       (s) => `<article class="src">
-      <h3>${esc(s.title)}</h3>
-      ${s.ref ? `<p class="srcref">${esc(s.ref)}</p>` : ''}
-      ${s.url ? `<p class="srcurl"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.urlLabel || s.url)}</a></p>` : ''}
-      ${(s.p || []).map((p) => `<p>${esc(p)}</p>`).join('')}
+      <header>
+        <h3>${esc(s.title)}</h3>
+        ${s.ref ? `<p class="src-ref">${esc(s.ref)}</p>` : ''}
+      </header>
+      ${s.p && s.p.length ? `<div class="src-text">${s.p.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
+      ${s.url ? `<p class="src-url"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.urlLabel || s.url)}</a></p>` : ''}
     </article>`
     )
     .join('\n');
-  const dl = files.length
-    ? `<ul class="files">${files
-        .map((f) => `<li><a href="${esc(f.path)}" download>${esc(f.name)}</a><span>${esc(f.kind || '')}</span></li>`)
+  const dl = (l.files || []).length
+    ? `<ul class="files">${l.files
+        .map((f) => `<li><a href="/${esc(String(f.path).replace(/^\//, ''))}" download>${esc(f.name)}</a></li>`)
         .join('')}</ul>`
     : '';
-  return `<section class="sources" id="sources">
-    <h2>הצגת מקורות</h2>
-    <p class="srcintro">המקורות שהשיעור עומד עליהם, כפי שנאמרו בשיעור.</p>
+  return `<section class="sources" id="sources" aria-labelledby="src-h">
+    <div class="sources-bar">
+      <h2 id="src-h">המקורות</h2>
+      <div class="zoom" role="group" aria-label="גודל הטקסט במקורות">
+        <button type="button" data-zoom="-1" aria-label="א− הקטנת הטקסט">א−</button>
+        <button type="button" data-zoom="1" aria-label="א+ הגדלת הטקסט">א+</button>
+      </div>
+    </div>
     ${body}
     ${dl}
   </section>`;
 }
 
+function readingHTML(l) {
+  const sum = l.summary && !l.pending ? summaryHTML(l) : '';
+  const note = sum
+    ? ''
+    : `<p class="soon">${hasSources(l) ? 'הסיכום הכתוב של השיעור הזה בהכנה.' : 'הסיכום הכתוב והמקורות של השיעור הזה בהכנה.'}</p>`;
+  return `<div class="read">
+    ${sum ? `<section class="summary" aria-labelledby="sum-h"><h2 id="sum-h">מה נאמר בשיעור</h2>${sum}</section>` : note}
+    ${sourcesHTML(l)}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------- lists */
+
+const row = (l, { current = null, frame = false } = {}) => `<li>
+    <a class="lrow" href="${lessonHref(l)}" data-lesson-row="${esc(l.id)}" data-search="${esc([l.title, subjectOf(l)?.name, l.topic].filter(Boolean).join(' '))}"${current === l.id ? ' aria-current="true"' : ''}>
+      <span class="ltitle">${esc(l.title)}</span>
+      <span class="lsub">${[frame && realFrame(frameOf(l)) ? l.topic : '', fmtDur(l.duration), l.audio ? '' : 'ההקלטה תעלה בהמשך'].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</span>
+      <span class="lbar" aria-hidden="true"><i></i></span>
+    </a>
+  </li>`;
+const rows = (list, opt) => `<ol class="lrows">${list.map((l) => row(l, opt)).join('')}</ol>`;
+
+const thumb = (v) => `https://i.ytimg.com/vi/${esc(v.yt)}/hqdefault.jpg`;
+const videoCard = (v) => `<li class="vcard" data-lesson-row data-search="${esc(`${v.title} ${v.poet} וידאו שיר`)}">
+    <a href="${videoHref(v)}"><span class="vthumb"><img src="${thumb(v)}" alt="" loading="lazy" width="480" height="360">${IC.play}</span>
+    <span class="vtitle">${esc(v.title)}</span></a>
+  </li>`;
+const poetGroups = (lvl = 2) =>
+  poets
+    .map((p) => `<section class="group" data-group><h${lvl}>${esc(p.name)}</h${lvl}><ul class="vgrid">${p.items.map(videoCard).join('')}</ul></section>`)
+    .join('');
+
 /* ---------------------------------------------------------------- lesson page */
 
-function lessonPage(l, prefix = '', opts = {}) {
-  const idx = lessons.findIndex((x) => x.id === l.id);
+function lessonPage(l, opts = {}) {
+  const idx = lessons.indexOf(l);
   const prev = idx > 0 ? lessons[idx - 1] : null;
   const next = idx >= 0 && idx < lessons.length - 1 ? lessons[idx + 1] : null;
-  const t = topicOf(l.topic);
-  const kicker = [l.topic, opts.demo ? 'תצוגת דוגמה' : idx >= 0 ? `שיעור ${hebNum(idx)}` : ''].filter(Boolean).join(' · ');
-  const metaBits = [l.date ? fmtDate(l.date) : '', l.duration ? fmtDur(l.duration) : ''].filter(Boolean);
-  const banner = opts.demo
-    ? `<div class="demo-note" role="note"><b>תצוגת דוגמה.</b> הדף הזה ממחיש איך ייראה כל שיעור באתר — עם נגן, סיכום מלא וניווט. אין כאן תוכן אמיתי של שיעור.</div>`
-    : '';
+  const s = subjectOf(l);
+  const f = frameOf(l);
 
-  const body = `${header(prefix)}
-<main class="wrap">
-  <article class="lesson">
-    ${banner}
-    <p class="kicker">${esc(kicker)}</p>
-    <h1>${esc(l.title)}</h1>
-    ${metaBits.length ? `<p class="meta">${esc(metaBits.join(' · '))}</p>` : ''}
-    ${player(l, prefix)}
-    ${l.pending ? `<div class="pending-note">הסיכום והמקורות של השיעור הזה בעבודה, ויופיעו כאן בקרוב. בינתיים אפשר לשמוע את ההקלטה.</div>` : ''}
-    ${l.pending ? '' : `<section class="summary">
-      <h2>מה נאמר בשיעור</h2>
-      ${summaryHTML(l) || '<p class="lead">הסיכום יופיע כאן.</p>'}
-    </section>`}
-    ${sourcesHTML(l)}
-    <nav class="pager" aria-label="ניווט בין שיעורים">
-      ${prev ? `<a class="pg" href="${lessonHref(prev, prefix)}"><small>הקודם</small><b>${esc(prev.title)}</b></a>` : '<span></span>'}
-      ${next ? `<a class="pg nx" href="${lessonHref(next, prefix)}"><small>הבא</small><b>${esc(next.title)}</b></a>` : '<span></span>'}
-    </nav>
-    <p class="backlink"><a href="${prefix}index.html">← חזרה לכל השיעורים</a>${t ? ` · <a href="${topicHref(t, prefix)}">${esc(t.name)}</a>` : ''}</p>
-  </article>
-</main>
-${footer(prefix)}`;
+  const body = `<section class="stage" aria-label="נגן השיעור">
+  <div class="track" data-deck>
+    ${ghost(prev, 'prev')}
+    <article class="sheet" data-player data-id="${esc(l.id)}" data-src="${l.audio ? '/' + esc(l.audio) : ''}" data-dur="${l.duration || 0}">
+      ${s ? `<p class="sheet-sub"><a href="${subHref(s)}">${esc(s.name)}</a></p>` : `<p class="sheet-sub">${opts.demo ? 'תצוגת דוגמה' : ''}</p>`}
+      <h1 class="h1">${esc(l.title)}</h1>
+      ${metaHTML(metaLine(l))}
+      <div class="sheet-ctl">${controls(l, prev, next)}</div>
+    </article>
+    ${ghost(next, 'next')}
+  </div>
+</section>
+<div class="wrap lesson-body">
+  ${readingHTML(l)}
+  ${
+    s
+      ? `<aside class="more" aria-labelledby="more-h">
+    <h2 id="more-h">עוד ב${esc(s.name)}</h2>
+    ${rows(s.items, { current: l.id })}
+    ${realFrame(f) ? `<p class="frame">השיעור נמסר במסגרת <a href="${frameHref(f)}">${esc(f.name)}</a></p>` : ''}
+  </aside>`
+      : ''
+  }
+</div>`;
 
   return shell({
     title: l.title,
-    desc: (l.summary && l.summary.lead) || l.title,
-    canonical: `${BASE}/l/${l.id}.html`,
+    desc: (l.summary && l.summary.lead) || `${l.title} – שיעור מוקלט של ${RAV}${s ? `, בנושא ${s.name}` : ''}.`,
+    path: `/l/${l.id}.html`,
     body,
-    prefix,
+    tone: s ? s.tone : '',
     bodyClass: 'page-lesson',
     noindex: !!opts.demo,
   });
 }
 
-/* ---------------------------------------------------------------- rows */
+/* ---------------------------------------------------------------- video page */
 
-function lessonRow(l, i, prefix = '') {
-  const t = topicOf(l.topic);
-  return `<a class="lrow" href="${lessonHref(l, prefix)}" data-lesson-row data-search="${esc([l.title, l.topic].filter(Boolean).join(' '))}">
-    <span class="lno">${hebNum(i)}</span>
-    <span class="lmain">
-      <span class="ltitle">${esc(l.title)}</span>
-      <span class="lsub">${esc([t ? t.name : l.topic, l.date ? fmtDate(l.date) : ''].filter(Boolean).join(' · '))}</span>
-      <span class="lbar" aria-hidden="true"><i data-progress="${esc(l.id)}"></i></span>
-    </span>
-    <span class="ldur">${l.duration ? fmtDur(l.duration) : ''}</span>
-  </a>`;
-}
-
-/* ---------------------------------------------------------------- index */
-
-const latest = lessons.slice(-6).reverse();
-
-const topicsSection = topics.length
-  ? `<div class="cards">${topics
-      .map((t, i) => {
-        const n = lessons.filter((l) => l.topic === t.name).length;
-        return `<a class="card" href="${topicHref(t)}">
-          <span class="cnum" aria-hidden="true">${hebNum(i)}</span>
-          <h3>${esc(t.name)}</h3>
-          ${t.desc ? `<p>${esc(t.desc)}</p>` : ''}
-          <span class="ccount">${n ? `${n} שיעורים` : 'בקרוב'}</span>
-        </a>`;
-      })
-      .join('')}</div>`
-  : `<div class="empty">
-      <p class="empty-t">הנושאים ייבנו כאן.</p>
-      <p>כל שיעור שיתווסף ייכנס אוטומטית לנושא שלו, עם נגן וסיכום. בינתיים אפשר לראות <a href="l/demo.html">איך ייראה שיעור</a>.</p>
-    </div>`;
-
-const lessonsSection = lessons.length
-  ? `<div class="searchbar"><input type="search" id="q" placeholder="חיפוש לפי שם שיעור או נושא" aria-label="חיפוש שיעור" autocomplete="off"></div>
-     <div class="lrows" id="rows">${lessons.map((l, i) => lessonRow(l, i)).join('')}</div>
-     <p class="none-msg" id="none" hidden>לא נמצאו שיעורים מתאימים.</p>`
-  : `<div class="empty">
-      <p class="empty-t">השיעור הראשון בדרך.</p>
-      <p>ברגע שהרב יעלה שיעור, הוא יופיע כאן עם הקלטה וסיכום מלא. <a href="l/demo.html">תצוגת דוגמה של שיעור ←</a></p>
-    </div>`;
-
-/* ---------------------------------------------------------------- video */
-
-function videoCard(v, lazy = true) {
-  return `<article class="vcard">
-    <div class="vframe"><iframe src="https://www.youtube.com/embed/${esc(v.yt)}" title="${esc(v.title)}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
-    <h3><a href="v/${esc(v.yt)}.html">${esc(v.title)}</a></h3>
-    <p class="vmeta">${esc(v.topic || '')}${v.summary ? ' · יש סיכום ומקורות' : ''}</p>
-  </article>`;
-}
-
-const videoSection = videos.length
-  ? `<section class="sec wrap" id="video">
-    <div class="sec-head">
-      <p class="eyebrow">וידאו</p>
-      <h2>באורי שירים</h2>
-      <p class="sec-lead">שיעורים מצולמים של הרב, כל שיעור סביב שיר אחד — אפשר לצפות כאן בלי לצאת מהאתר.</p>
-    </div>
-    <div class="vgrid">${videos.slice(0, 3).map((v) => videoCard(v)).join('')}</div>
-    <p class="morelink"><a href="videos.html">לכל ${videos.length} השיעורים בוידאו ←</a></p>
-  </section>
-  ${divider}`
-  : '';
-
-
-
-function nextMeetingHTML(prefix = '') {
-  const today = new Date().toISOString().slice(0, 10);
-  let best = null;
-  for (const t of topics) {
-    const sch = t.schedule;
-    if (!sch || !sch.meetings) continue;
-    for (const m of sch.meetings) {
-      if (!m.date || m.date < today) continue;
-      if (!best || m.date < best.meeting.date) best = { topic: t, meeting: m, sch };
-    }
-  }
-  if (!best) return '';
-  const { topic: t, meeting: m, sch } = best;
-  const [y, mo, dd] = m.date.split('-');
-  const hebDate = new Date(m.date + 'T12:00:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="next-lesson">
-    <p class="nl-k">השיעור הבא · ${esc(t.name)}</p>
-    <p class="nl-date"><b>${esc(m.heb || '')}</b> <time datetime="${esc(m.date)}">${dd}.${mo}.${y}</time><span class="nl-heb">${esc(hebDate)}</span></p>
-    <p class="nl-title">${esc(m.title || '')}</p>
-    <p class="nl-meta">${[sch.when, sch.where].filter(Boolean).map((x) => esc(x)).join(' · ')}</p>
-    <a class="nl-link" href="${topicHref(t, prefix)}">לכל מועדי הסדרה ←</a>
-  </div>`;
-}
-
-const indexBody = `${header('')}
-<header class="hero">
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="hero-rings" aria-hidden="true"><svg viewBox="0 0 760 200" fill="none"><g stroke="#0a7aa6" stroke-width="1.2"><path d="M380 200V96a44 44 0 0 1 88 0v104" opacity=".28"/><path d="M352 200V96a72 72 0 0 1 144 0v104" opacity=".22"/><path d="M324 200V96a100 100 0 0 1 200 0v104" opacity=".16"/><path d="M296 200V96a128 128 0 0 1 256 0v104" opacity=".11"/><path d="M268 200V96a156 156 0 0 1 312 0v104" opacity=".07"/></g></svg></div>
-  <div class="hero-in">
-    <div class="hero-portrait"><img src="assets/img/rav.webp" alt="${esc(site.rav || 'הרב אב״י לוריא')}" width="480" height="480" fetchpriority="high"></div>
-    <p class="kicker">${esc(site.rav || '')}</p>
-    <h1>${esc(site.title || site.name)}</h1>
-    <p class="tag">${esc(site.tagline || '')}</p>
-    <p class="hero-stats"><b>${lessons.length}</b> שיעורים · <b>${topics.length}</b> נושאים</p>
-    <a class="cta" href="#lessons">${lessons.length ? 'לשיעורים' : 'מה יש כאן'} <span aria-hidden="true">↓</span></a>
-    ${nextMeetingHTML('')}
-  </div>
-</header>
-<main>
-  <section class="sec wrap" id="topics">
-    <div class="sec-head">
-      <p class="eyebrow">המסגרת</p>
-      <h2>נושאים</h2>
-      <p class="sec-lead">השיעורים מסודרים לפי נושאים, כדי שאפשר יהיה לחזור לרצף אחד בלי לחפש.</p>
-    </div>
-    ${topicsSection}
-  </section>
-  ${divider}
-  <section class="sec wrap" id="lessons">
-    <div class="sec-head">
-      <p class="eyebrow">ההקלטות</p>
-      <h2>שיעורים</h2>
-      <p class="sec-lead">לכל שיעור הקלטה מלאה, וסיכום כתוב של מה שנאמר בו — לפי הסדר שבו נאמר.</p>
-    </div>
-    ${lessonsSection}
-  </section>
-  ${divider}
-  ${videoSection}
-  <section class="sec wrap" id="about">
-    <div class="sec-head">
-      <p class="eyebrow">על האתר</p>
-      <h2>מה יש כאן</h2>
-    </div>
-    <div class="about">
-      <p>${esc(site.about || '')}</p>
-      <ul class="about-list">
-        <li><b>הקלטה מלאה</b> של כל שיעור, שאפשר לשמוע באתר או להוריד.</li>
-        <li><b>סיכום כתוב</b> שמסדר את השיעור לפי מהלכו, לא לפי קיצור.</li>
-        <li><b>נושאים ורצף</b>, כדי לחזור לשיעור קודם ולמצוא את מקומכם.</li>
-      </ul>
-    </div>
-  </section>
-</main>
-${footer('')}`;
-
-const indexHTML = shell({
-  title: '',
-  desc: site.description || '',
-  canonical: `${BASE}/`,
-  body: indexBody,
-  bodyClass: 'page-home',
-  extraHead: `<script type="application/ld+json">${JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: site.name,
-    description: site.description || '',
-    url: BASE + '/',
-    inLanguage: 'he',
-    about: { '@type': 'Person', name: site.rav || '' },
-  })}</script>`,
-});
-
-/* ---------------------------------------------------------------- topic page */
-
-
-function scheduleHTML(t, prefix = '') {
-  const sch = t.schedule;
-  const poster = t.poster
-    ? `<figure class="sched-poster"><picture><source srcset="${prefix}${esc(t.poster.src)}" type="image/webp"><img src="${prefix}${esc(t.poster.jpg || t.poster.src)}" alt="${esc(t.poster.alt || '')}" loading="lazy" width="1200" height="670"></picture></figure>`
-    : '';
-  if (!sch || !sch.meetings || !sch.meetings.length) return poster ? `<section class="sched">${poster}</section>` : '';
-  const today = new Date().toISOString().slice(0, 10);
-  let nextIdx = sch.meetings.findIndex((m) => m.date >= today);
-  const rows = sch.meetings.map((m, i) => {
-    const [y, mo, dd] = m.date.split('-');
-    return `<li class="sched-row${i === nextIdx ? ' is-next' : ''}">
-      <span class="sched-date"><b>${esc(m.heb || '')}</b><time datetime="${esc(m.date)}">${dd}.${mo}.${y}</time></span>
-      <span class="sched-title">${esc(m.title || '')}</span>
-      ${i === nextIdx ? '<span class="sched-badge">המפגש הבא</span>' : ''}
-    </li>`;
-  }).join('');
-  return `<section class="sched" aria-labelledby="sched-h">
-    <div class="sched-inner">
-      ${poster}
-      <div class="sched-col">
-        <h2 id="sched-h">מועדי המפגשים</h2>
-        ${sch.when ? `<p class="sched-when">${esc(sch.when)}</p>` : ''}
-        ${sch.where ? `<p class="sched-where">${esc(sch.where)}</p>` : ''}
-        <ol class="sched-list">${rows}</ol>
-      </div>
-    </div>
-  </section>`;
-}
-
-function topicPage(t) {
-  const its = lessons.filter((l) => l.topic === t.name);
-  const body = `${header('../')}
-<main class="wrap">
-  <div class="tpage-head">
-    <p class="kicker">נושא</p>
-    <h1>${esc(t.name)}</h1>
-    ${t.desc ? `<p class="tag">${esc(t.desc)}</p>` : ''}
-    <p class="meta">${its.length ? `${its.length} שיעורים` : 'השיעורים בנושא הזה בדרך'}</p>
-  </div>
-  ${scheduleHTML(t, '../')}
-  ${its.length ? `<div class="lrows">${its.map((l, i) => lessonRow(l, i, '../')).join('')}</div>` : `<div class="empty"><p class="empty-t">עוד אין שיעורים בנושא הזה.</p></div>`}
-  <p class="backlink"><a href="../index.html#topics">← כל הנושאים</a></p>
-</main>
-${footer('../')}`;
-  return shell({
-    title: t.name,
-    desc: t.desc || `${t.name} — ${site.name}`,
-    canonical: `${BASE}/t/${topicSlug(t)}.html`,
-    body,
-    prefix: '../',
-    bodyClass: 'page-topic',
-  });
-}
+const vghost = (v, side) =>
+  v
+    ? `<div class="sheet ghost" data-side="${side}" aria-hidden="true"><div class="vbox"><img src="${thumb(v)}" alt="" loading="lazy" width="480" height="360">${IC.play}</div><p class="h1">${esc(v.title)}</p></div>`
+    : `<div class="sheet ghost is-none" aria-hidden="true"></div>`;
 
 function videoPage(v) {
-  const body = `${header('../')}
-<main class="wrap">
-  <article class="lesson">
-    <p class="kicker">וידאו · ${esc(v.topic || '')}</p>
-    <h1>${esc(v.title)}</h1>
-    <div class="vframe wide"><iframe src="https://www.youtube.com/embed/${esc(v.yt)}" title="${esc(v.title)}" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
-    ${v.summary ? `<section class="summary"><h2>מה נאמר בשיעור</h2>${summaryHTML(v)}</section>` : '<p class="pending-note">הסיכום והמקורות של השיעור הזה בעבודה.</p>'}
-    ${sourcesHTML(v)}
-    <p class="backlink"><a href="../videos.html">← לכל שיעורי הווידאו</a></p>
-  </article>
-</main>
-${footer('../')}`;
+  const i = videos.indexOf(v);
+  const prev = videos[i - 1] || null;
+  const next = videos[i + 1] || null;
+  const s = subjects.find((x) => x.videos.length);
+  const mates = poets.find((p) => p.name === v.poet).items.filter((x) => x !== v);
+  const body = `<section class="stage" aria-label="השיעור בווידאו">
+  <div class="track" data-deck>
+    ${vghost(prev, 'prev')}
+    <article class="sheet sheet-v">
+      <div class="vbox" data-yt="${esc(v.yt)}" data-title="${esc(v.title)}">
+        <a href="https://www.youtube.com/watch?v=${esc(v.yt)}" aria-label="ניגון הסרטון: ${esc(v.title)}"><img src="${thumb(v)}" alt="" width="480" height="360">${IC.play}</a>
+      </div>
+      <h1 class="h1">${esc(v.title)}</h1>
+      <div class="ctl ctl-v">${step('prev', prev, prev && videoHref(prev))}<span class="vpos">${i + 1} מתוך ${videos.length}</span>${step('next', next, next && videoHref(next))}</div>
+    </article>
+    ${vghost(next, 'next')}
+  </div>
+</section>
+<div class="wrap lesson-body">
+  ${readingHTML(v)}
+  ${
+    mates.length
+      ? `<aside class="more" aria-labelledby="more-h"><h2 id="more-h">${v.poet === POET_REST ? 'עוד ביאורים לשירים' : `עוד שירים של ${esc(v.poet)}`}</h2><ul class="vgrid vgrid-s">${mates.slice(0, 6).map(videoCard).join('')}</ul>
+      <p class="frame"><a href="/videos.html">כל ${videos.length} הסרטונים</a></p></aside>`
+      : ''
+  }
+</div>`;
   return shell({
     title: v.title,
-    desc: (v.summary && v.summary.lead) || v.title,
-    canonical: `${BASE}/v/${v.yt}.html`,
+    desc: (v.summary && v.summary.lead) || `${v.title} – ביאור מצולם של ${RAV}.`,
+    path: `/v/${v.yt}.html`,
     body,
-    prefix: '../',
+    tone: s ? s.tone : '',
+    nav: 'videos',
     bodyClass: 'page-lesson page-video',
   });
 }
 
-/* ---------------------------------------------------------------- write */
+/* ---------------------------------------------------------------- schedule */
 
-const out = (rel, content) => {
-  const p = join(ROOT, rel);
-  mkdirSync(dirname(p), { recursive: true });
-  writeFileSync(p, content);
-  return rel;
-};
+/* הדפדפן מסמן את המפגש הבא לפי התאריך של היום, כך שהלוח נכון גם בלי בילד חדש */
+function scheduleHTML(t, { home = false } = {}) {
+  const sch = t.schedule;
+  if (!sch || !sch.meetings || !sch.meetings.length) return '';
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  const nextI = sch.meetings.findIndex((m) => m.date >= today);
+  const items = sch.meetings
+    .map(
+      (m, i) => `<li data-date="${esc(m.date)}" class="${m.date < today ? 'is-past' : i === nextI ? 'is-next' : ''}">
+        <p class="m-date"><time datetime="${esc(m.date)}">${esc(fmtDate(m.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</time><span>${esc(m.heb || '')}</span></p>
+        <p class="m-title">${esc(m.title || '')}</p>
+      </li>`
+    )
+    .join('');
+  return `<section class="sched${home ? ' sched-home' : ''}" data-sched${nextI < 0 ? ' data-over' : ''} aria-labelledby="sched-h">
+    <h2 id="sched-h">${home ? 'השיעור הבא' : 'מועדי המפגשים'}</h2>
+    ${home ? `<p class="m-series">סדרת ״${esc(t.name)}״</p>` : ''}
+    <ol>${items}</ol>
+    <p class="m-where">${[sch.when, sch.where].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')}</p>
+    ${home ? `<p class="m-link"><a href="${frameHref(t)}">כל מועדי הסדרה</a></p>` : ''}
+  </section>`;
+}
 
-const written = [];
-written.push(out('index.html', indexHTML));
-for (const t of topics) written.push(out(`t/${topicSlug(t)}.html`, topicPage(t)));
-for (const l of lessons) written.push(out(`l/${l.id}.html`, lessonPage(l, '../')));
-if (demo) written.push(out('l/demo.html', lessonPage(demo, '../', { demo: true })));
+/* ---------------------------------------------------------------- home */
 
-for (const v of videos) written.push(out(`v/${v.yt}.html`, videoPage(v)));
+const scheduled = frames.find((t) => t.schedule && t.schedule.meetings && t.schedule.meetings.length);
+const first = lessons.find((l) => l.audio);
+
+const homeBody = `<section class="hero">
+  <div class="wrap hero-in">
+    <img class="portrait" src="/assets/img/rav-oval.webp" alt="${RAV}" width="496" height="648" fetchpriority="high">
+    <div class="hero-t">
+      <h1><span>שיעורי הרב</span> <span>אב״י לוריא</span></h1>
+      <p>הקלטות מלאות ומקורות מנוקדים, מסודרים לפי נושאים.</p>
+    </div>
+    ${
+      first
+        ? `<div class="listen" data-player data-hero data-id="${esc(first.id)}" data-src="/${esc(first.audio)}" data-dur="${first.duration || 0}">
+      <button class="pbtn" type="button" data-act="toggle" aria-label="ניגון">${IC.play}${IC.pause}</button>
+      <a class="listen-t" href="${lessonHref(first)}"><small data-hero-k>${esc(subjectOf(first).name)}</small><b data-hero-t>${esc(first.title)}</b></a>
+      ${seekHTML(first)}
+    </div>`
+        : ''
+    }
+    ${scheduled ? scheduleHTML(scheduled, { home: true }) : ''}
+  </div>
+</section>
+
+<section class="wrap sec" id="topics" aria-labelledby="topics-h">
+  <h2 id="topics-h" class="h2">הנושאים</h2>
+  <ul class="cards">${subjects
+    .map(
+      (s) => `<li><a class="card" href="${subHref(s)}" style="--tone:${s.tone};--n:${s.items.length + s.videos.length}" data-ids="${s.items.map((l) => l.id).join(' ')}">
+      <h3>${esc(s.name)}</h3>
+      <p>${esc(s.desc)}</p>
+      <span class="card-n">${[s.items.length ? nLessons(s.items.length) : '', s.videos.length ? nVideos(s.videos.length) : ''].filter(Boolean).join(' ו־')}</span>
+      <span class="winds" aria-hidden="true"><i></i></span>
+    </a></li>`
+    )
+    .join('')}</ul>
+</section>
+
+<section class="wrap sec find" id="lessons" aria-labelledby="find-h">
+  <h2 id="find-h" class="h2">מחפשים שיעור מסוים?</h2>
+  <form class="search" action="/lessons.html" role="search">
+    <input type="search" name="q" placeholder="שם שיעור, נושא או שיר" aria-label="חיפוש שיעור" autocomplete="off">
+    <button type="submit">${IC.search}<span>חיפוש</span></button>
+  </form>
+  <p><a href="/lessons.html">לרשימה המלאה: ${lessons.length} שיעורים מוקלטים ו־${videos.length} סרטונים</a></p>
+</section>
+
+${
+  videos.length
+    ? `<section class="sec songs" id="video" aria-labelledby="video-h">
+  <div class="wrap">
+    <h2 id="video-h" class="h2">ביאורים לשירים</h2>
+    <p class="sec-lead">שיעורים מצולמים, כל אחד סביב שיר אחד.</p>
+    <ul class="vstrip">${poets.filter((p) => p.name !== POET_REST).map((p) => videoCard(p.items[0])).join('')}</ul>
+    <p><a href="/videos.html">כל ${videos.length} הסרטונים, לפי יוצר</a></p>
+  </div>
+</section>`
+    : ''
+}
+
+<section class="wrap sec about" id="about" aria-labelledby="about-h">
+  <h2 id="about-h" class="h2">על האתר</h2>
+  <div>
+    <p>כאן נאספים שיעוריו של ${RAV}. כל שיעור מובא בהקלטה מלאה, והסיכומים הכתובים והמקורות מתווספים אליו בהדרגה.</p>
+    <p>השיעורים מסודרים לפי מה שנלמד בהם. הם נמסרו במסגרות שונות: ${frames
+      .filter((t) => realFrame(t) && rawLessons.some((l) => l.topic === t.name))
+      .map((t) => `<a href="${frameHref(t)}">${esc(t.name)}</a>`)
+      .join(', ')}.</p>
+  </div>
+</section>`;
+
+out(
+  'index.html',
+  shell({
+    desc: site.description || '',
+    path: '/',
+    body: homeBody,
+    bodyClass: 'page-home',
+    extraHead: `<script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: site.name,
+      description: site.description || '',
+      url: BASE + '/',
+      inLanguage: 'he',
+      about: { '@type': 'Person', name: RAV },
+    })}</script>\n`,
+  })
+);
+
+/* ---------------------------------------------------------------- subject + frame pages */
+
+const pageHead = (h, p, extra = '') => `<header class="phead"><div class="wrap"><h1>${esc(h)}</h1>${p ? `<p>${esc(p)}</p>` : ''}${extra}</div></header>`;
+
+const otherSubjects = (cur) => `<nav class="wrap others" aria-labelledby="oth-h"><h2 id="oth-h">נושאים נוספים</h2><ul>${subjects
+  .filter((s) => s !== cur)
+  .map((s) => `<li><a href="${subHref(s)}" style="--tone:${s.tone}">${esc(s.name)}</a></li>`)
+  .join('')}</ul></nav>`;
+
+for (const s of subjects) {
+  const body = `${pageHead(s.name, s.desc)}
+<div class="wrap tbody">
+  ${s.items.length ? rows(s.items, { frame: true }) : ''}
+  ${s.videos.length ? `<h2 class="h2">ביאורים לשירים</h2>${poetGroups(3)}` : ''}
+</div>
+${otherSubjects(s)}`;
+  out(`t/${s.slug}.html`, shell({ title: s.name, desc: s.desc, path: `/t/${s.slug}.html`, body, tone: s.tone, nav: 'topics', bodyClass: 'page-topic' }));
+}
+
+for (const t of frames) {
+  const slug = frameSlug(t);
+  if (subjects.some((s) => s.slug === slug)) {
+    console.warn(`! המסגרת "${t.name}" והנושא חולקים slug (${slug}) – דף המסגרת לא נבנה`);
+    continue;
+  }
+  const its = lessons.filter((l) => l.topic === t.name);
+  const poster = t.poster
+    ? `<figure class="poster"><picture><source srcset="/${esc(t.poster.src)}" type="image/webp"><img src="/${esc(t.poster.jpg || t.poster.src)}" alt="${esc(t.poster.alt || '')}" loading="lazy" width="1200" height="671"></picture></figure>`
+    : '';
+  const sch = scheduleHTML(t);
+  const body = `${pageHead(t.name, t.desc)}
+<div class="wrap tbody">
+  ${sch || poster ? `<div class="series">${sch}${poster}</div>` : ''}
+  ${its.length ? `<h2 class="h2">השיעורים שהוקלטו</h2>${rows(its)}` : '<p class="soon">עוד לא הועלו שיעורים מהמסגרת הזאת.</p>'}
+</div>
+${otherSubjects(null)}`;
+  out(`t/${slug}.html`, shell({ title: t.name, desc: t.desc || `${t.name} – ${site.name}`, path: `/t/${slug}.html`, body, bodyClass: 'page-topic' }));
+}
+
+/* ---------------------------------------------------------------- lessons, videos */
+
+for (const l of lessons) out(`l/${l.id}.html`, lessonPage(l));
+if (demo) out('l/demo.html', lessonPage(demo, { demo: true }));
+for (const v of videos) out(`v/${v.yt}.html`, videoPage(v));
+
+out(
+  'lessons.html',
+  shell({
+    title: 'כל השיעורים',
+    path: '/lessons.html',
+    nav: 'lessons',
+    bodyClass: 'page-topic',
+    body: `${pageHead(
+      'כל השיעורים',
+      '',
+      `<div class="search"><input type="search" id="q" placeholder="שם שיעור, נושא או שיר" aria-label="חיפוש שיעור" autocomplete="off">${IC.search}</div><p class="sr" id="found" aria-live="polite"></p>`
+    )}
+<div class="wrap tbody" id="results">
+  ${subjects
+    .filter((s) => s.items.length)
+    .map((s) => `<section class="group" data-group style="--tone:${s.tone}"><h2><a href="${subHref(s)}">${esc(s.name)}</a></h2>${rows(s.items, { frame: true })}</section>`)
+    .join('')}
+  ${videos.length ? `<section class="group" data-group><h2><a href="/videos.html">ביאורים לשירים, בווידאו</a></h2><ul class="vgrid vgrid-s">${videos.map(videoCard).join('')}</ul></section>` : ''}
+  <p class="soon" id="none" hidden>אין שיעור שמתאים לחיפוש. נסו מילה אחת מתוך השם.</p>
+</div>`,
+  })
+);
 
 if (videos.length) {
-  written.push(
-    out(
-      'videos.html',
-      shell({
-        title: 'באורי שירים · וידאו',
-        desc: 'שיעוריו המצולמים של הרב אב״י לוריא — ביאור לשירים, לצפייה באתר.',
-        canonical: `${BASE}/videos.html`,
-        body: `${header('')}
-<main>
-  <section class="sec wrap">
-    <div class="tpage-head">
-      <p class="eyebrow">וידאו</p>
-      <h1>באורי שירים</h1>
-      <p class="tag">${videos.length} שיעורים מצולמים, כל אחד סביב שיר אחד — לצפייה ישירה כאן.</p>
-    </div>
-    <div class="vgrid">${videos.map((v) => videoCard(v)).join('')}</div>
-    <p class="backlink"><a href="index.html">← לעמוד הראשי</a></p>
-  </section>
-</main>
-${footer('')}`,
-        bodyClass: 'page-videos',
-      })
-    )
+  out(
+    'videos.html',
+    shell({
+      title: 'ביאורים לשירים',
+      desc: `שיעוריו המצולמים של ${RAV}: ביאורים לשירים, לצפייה באתר.`,
+      path: '/videos.html',
+      nav: 'videos',
+      bodyClass: 'page-topic',
+      body: `${pageHead('ביאורים לשירים', `${videos.length} שיעורים מצולמים, כל אחד סביב שיר אחד.`)}<div class="wrap tbody">${poetGroups()}</div>`,
+    })
   );
 }
 
-// 404
-written.push(
-  out(
-    '404.html',
-    shell({
-      title: 'הדף לא נמצא',
-      desc: 'הדף שחיפשתם לא קיים.',
-      canonical: `${BASE}/404.html`,
-      noindex: true,
-      body: `${header('/')}
-<main class="wrap"><div class="tpage-head"><p class="kicker">404</p><h1>הדף לא נמצא</h1><p class="tag">אולי הקישור השתנה. אפשר לחזור לעמוד הראשי ולמצוא את השיעור לפי נושא.</p><p class="backlink"><a href="/index.html">← לעמוד הראשי</a></p></div></main>
-${footer('/')}`,
-    })
-  )
+out(
+  '404.html',
+  shell({
+    title: 'הדף לא נמצא',
+    desc: 'הדף שחיפשתם לא קיים.',
+    path: '/404.html',
+    noindex: true,
+    bodyClass: 'page-topic',
+    body: `${pageHead('הדף לא נמצא', 'ייתכן שהקישור השתנה. אפשר למצוא את השיעור ברשימה המלאה.', '<p><a href="/lessons.html">לכל השיעורים</a></p>')}`,
+  })
 );
 
-// sitemap
+/* ---------------------------------------------------------------- sitemap, robots, manifest */
+
 const urls = [
-  { loc: `${BASE}/`, pri: '1.0' },
-  ...topics.map((t) => ({ loc: `${BASE}/t/${topicSlug(t)}.html`, pri: '0.8' })),
-  ...lessons.map((l) => ({ loc: `${BASE}/l/${l.id}.html`, pri: '0.7', last: l.date })),
-  ...(videos.length ? [{ loc: `${BASE}/videos.html`, pri: '0.8' }] : []),
-  ...videos.filter((v) => v.summary).map((v) => ({ loc: `${BASE}/v/${v.yt}.html`, pri: '0.6' })),
+  { loc: '/', pri: '1.0' },
+  ...subjects.map((s) => ({ loc: subHref(s), pri: '0.9' })),
+  { loc: '/lessons.html', pri: '0.8' },
+  ...(videos.length ? [{ loc: '/videos.html', pri: '0.8' }] : []),
+  ...lessons.map((l) => ({ loc: lessonHref(l), pri: '0.7', last: l.date })),
+  ...frames.map((t) => ({ loc: frameHref(t), pri: '0.5' })),
+  ...videos.filter((v) => v.summary).map((v) => ({ loc: videoHref(v), pri: '0.6' })),
 ];
-written.push(
-  out(
-    'sitemap.xml',
-    `<?xml version="1.0" encoding="UTF-8"?>
+out(
+  'sitemap.xml',
+  `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls
-  .map(
-    (u) =>
-      `<url><loc>${esc(u.loc)}</loc>${u.last ? `<lastmod>${esc(u.last)}</lastmod>` : ''}<priority>${u.pri}</priority></url>`
-  )
+  .map((u) => `<url><loc>${esc(BASE + u.loc)}</loc>${u.last ? `<lastmod>${esc(u.last)}</lastmod>` : ''}<priority>${u.pri}</priority></url>`)
   .join('\n')}
 </urlset>
 `
-  )
 );
 
-written.push(
-  out(
-    'robots.txt',
-    `User-agent: *
-Allow: /
-Disallow: /l/demo.html
-Sitemap: ${BASE}/sitemap.xml
-`
-  )
+out('robots.txt', `User-agent: *\nAllow: /\nDisallow: /l/demo.html\nSitemap: ${BASE}/sitemap.xml\n`);
+
+out(
+  'manifest.webmanifest',
+  JSON.stringify(
+    {
+      name: site.name,
+      short_name: 'הרב לוריא',
+      description: site.description || '',
+      lang: 'he',
+      dir: 'rtl',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      background_color: '#ffffff',
+      theme_color: '#ffffff',
+      icons: [
+        { src: '/assets/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        { src: '/assets/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+      ],
+    },
+    null,
+    2
+  ) + '\n'
 );
 
-written.push(
-  out(
-    'manifest.webmanifest',
-    JSON.stringify(
-      {
-        name: site.name,
-        short_name: site.short || 'שיעורים',
-        description: site.description || '',
-        lang: 'he',
-        dir: 'rtl',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        background_color: '#0b0d12',
-        theme_color: '#0b0d12',
-        icons: [{ src: '/assets/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
-      },
-      null,
-      2
-    ) + '\n'
-  )
-);
-
-console.log(`built ${written.length} files · ${lessons.length} lessons · ${topics.length} topics${demo ? ' · demo page' : ''}`);
-for (const w of written) console.log('  ' + w);
+const noFile = lessons.filter((l) => l.audio && !existsSync(join(ROOT, l.audio)));
+console.log(`built ${written.length} files · ${lessons.length} lessons · ${subjects.length} subjects · ${videos.length} videos`);
+for (const s of subjects) console.log(`  ${s.slug}: ${s.items.map((l) => l.id).join(' ')}${s.videos.length ? ` + ${s.videos.length} videos` : ''}`);
+if (unsorted.length) console.log('! לא שויכו לנושא (להוסיף ב-subjects.mjs): ' + unsorted.map((l) => `${l.id} ${l.title}`).join(' | '));
+if (noFile.length) console.log('! חסר קובץ שמע: ' + noFile.map((l) => l.id).join(' '));

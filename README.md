@@ -12,9 +12,12 @@
 data/lessons.json   כל התוכן: פרטי האתר, נושאים, שיעורים, סיכומים
 audio/              קובצי השמע (m4a / mp3)
 assets/             style.css, app.js, icon.svg
-build.mjs           בונה את כל דפי ה-HTML מתוך ה-JSON
+build.mjs           בונה את כל דפי ה-HTML מתוך ה-JSON (כאן התבניות)
+subjects.mjs        מיון השיעורים לנושאי תוכן, אוטומטי לפי הכותרת
 index.html          עמוד הבית (נוצר)
-t/<slug>.html       עמוד נושא (נוצר)
+lessons.html        כל השיעורים וחיפוש (נוצר)
+assets/playlist.js  רצף ההאזנה של הנגן (נוצר)
+t/<slug>.html       עמוד נושא, וגם עמוד לכל מסגרת (נוצר)
 l/<id>.html         עמוד שיעור (נוצר)
 sitemap.xml, robots.txt, manifest.webmanifest, 404.html  (נוצרים)
 ```
@@ -44,7 +47,8 @@ sitemap.xml, robots.txt, manifest.webmanifest, 404.html  (נוצרים)
 
 3. מריצים `node build.mjs` ודוחפים את השינויים ל-`main`.
 
-נושא חדש: מוסיפים אותו ל-`topics` (`name`, `slug` באנגלית, `desc`), והשיעור משויך אליו לפי `topic`.
+`topic` הוא המסגרת שבה נמסר השיעור. הנושא שבו הוא מוצג באתר נקבע אוטומטית לפי הכותרת, בכללים שב-`subjects.mjs`.
+אם הבילד מדפיס "לא שויכו לנושא", מוסיפים שם שורה ב-`OVERRIDE` או כלל חדש. אפשר גם להוסיף לשיעור שדה `"subject"` עם ה-slug של הנושא.
 
 `l/demo.html` הוא עמוד דוגמה (noindex) שמראה איך נראה שיעור; הוא לא נכנס ל-sitemap.
 

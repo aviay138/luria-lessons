@@ -1,19 +1,24 @@
 {
   "name": "שיעורי הרב אב״י לוריא",
-  "short_name": "שיעורים",
+  "short_name": "הרב לוריא",
   "description": "ארכיון שיעוריו של הרב אב״י לוריא: הקלטה מלאה, סיכום כתוב והצגת מקורות לכל שיעור, מסודר לפי נושאים.",
   "lang": "he",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b0d12",
-  "theme_color": "#0b0d12",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/assets/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
