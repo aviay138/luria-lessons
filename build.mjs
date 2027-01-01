@@ -329,6 +329,11 @@ const ghost = (l, side) => {
 
 /* ---------------------------------------------------------------- summary + sources */
 
+/* חובה מעל כל טקסט שנוצר אוטומטית: סיכום או תמלול. מופיע מעצמו בכל שיעור וסרטון שיש לו סיכום.
+   אם נוסף תמלול לאתר: aiNote('התמלול') מעליו */
+const aiNote = (what) =>
+  `<p class="ai-note" role="note"><b>${what} נוצר על ידי בינה מלאכותית, וייתכנו בו טעויות.</b> כדי לדעת מה הרב אמר בדיוק, יש להאזין לשיעור עצמו.</p>`;
+
 function summaryHTML(l) {
   const s = l.summary || {};
   const parts = [];
@@ -383,7 +388,7 @@ function readingHTML(l) {
     ? ''
     : `<p class="soon">${hasSources(l) ? 'הסיכום הכתוב של השיעור הזה בהכנה.' : 'הסיכום הכתוב והמקורות של השיעור הזה בהכנה.'}</p>`;
   return `<div class="read">
-    ${sum ? `<section class="summary" aria-labelledby="sum-h"><h2 id="sum-h">מה נאמר בשיעור</h2>${sum}</section>` : note}
+    ${sum ? `<section class="summary" aria-labelledby="sum-h"><h2 id="sum-h">מה נאמר בשיעור</h2>${aiNote('הסיכום')}${sum}</section>` : note}
     ${sourcesHTML(l)}
   </div>`;
 }
@@ -448,7 +453,7 @@ function lessonPage(l, opts = {}) {
 
   return shell({
     title: l.title,
-    desc: (l.summary && l.summary.lead) || `${l.title} – שיעור מוקלט של ${RAV}${s ? `, בנושא ${s.name}` : ''}.`,
+    desc: `${l.title} – שיעור מוקלט של ${RAV}${s ? `, בנושא ${s.name}` : ''}.`,
     path: `/l/${l.id}.html`,
     og: s ? subHref(s) : '',
     body,
@@ -495,7 +500,7 @@ function videoPage(v) {
 </div>`;
   return shell({
     title: v.title,
-    desc: (v.summary && v.summary.lead) || `${v.title} – ביאור מצולם של ${RAV}.`,
+    desc: `${v.title} – ביאור מצולם של ${RAV}.`,
     path: `/v/${v.yt}.html`,
     og: '/t/shira.html',
     body,

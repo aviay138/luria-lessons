@@ -325,6 +325,8 @@ button.pbtn:hover{background:var(--deep)}
 .summary h3{font-size:1.45rem;margin-top:2rem}
 .summary p,.summary ul{margin-top:.8rem}
 .summary .lead{font-size:1.34rem;line-height:1.65}
+.summary .ai-note{margin-top:1rem;padding:.85rem 1.1rem;background:var(--wash);border:1px solid var(--line);border-radius:3px;font:400 1rem/1.55 var(--plex)}
+.ai-note b{font-weight:600}
 .points li{padding-block:.55rem;border-top:1px solid var(--line)}
 .sources{margin-top:3rem}
 .sources:first-child,.soon+.sources{margin-top:2.2rem}
