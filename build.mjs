@@ -120,6 +120,7 @@ const footer = (prefix = '') => `<footer class="foot">
     <p class="foot-name">${esc(site.name)}</p>
     <p class="foot-sub">${esc(site.footer || 'שיעורים מוקלטים, מסודרים לפי נושאים, עם סיכום כתוב לכל שיעור.')}</p>
     <p class="foot-min">${esc(site.rav || '')}</p>
+    <p class="foot-min"><a href="/legal.html" style="color:inherit">נגישות, פרטיות ותנאים</a></p>
   </div>
 </footer>`;
 
