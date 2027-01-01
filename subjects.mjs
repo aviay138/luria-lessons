@@ -22,7 +22,9 @@ export const SUBJECTS = [
 export const FALLBACK = { slug: 'more', name: 'שיעורים נוספים', desc: 'שיעורים שעוד לא שויכו לנושא.', tone: '#47616b' };
 
 export const OVERRIDE = {
-  // l99: 'kook',
+  l42: 'more',
+  l43: 'more',
+  l47: 'moharan',
 };
 
 /* הסדר חשוב: הכלל הראשון שמתאים קובע */
