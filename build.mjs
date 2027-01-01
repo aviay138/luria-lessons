@@ -74,7 +74,7 @@ function shell({ title, desc, canonical, body, prefix = '', bodyClass = '', extr
 <meta name="description" content="${esc(desc || site.description || '')}">
 <link rel="canonical" href="${esc(canonical || BASE + '/')}">
 ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robots" content="index,follow">'}
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#0a7aa6">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(fullTitle)}">
@@ -85,10 +85,10 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robot
 <link rel="icon" href="${prefix}assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${prefix}assets/icon.svg">
 <link rel="manifest" href="${prefix}manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Assistant:wght@200;300;400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="${prefix}assets/style.css?v=1">
+<link rel="preload" href="${prefix}fonts/noto-serif-hebrew-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${prefix}fonts/assistant-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${prefix}fonts/ruhl-he-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${prefix}assets/style.css?v=2">
 ${extraHead}
 </head>
 <body class="${bodyClass}">
@@ -293,6 +293,7 @@ const lessonsSection = lessons.length
 const indexBody = `${header('')}
 <header class="hero">
   <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-rings" aria-hidden="true"><svg viewBox="0 0 760 200" fill="none"><g stroke="#0a7aa6" stroke-width="1.2"><path d="M380 200V96a44 44 0 0 1 88 0v104" opacity=".28"/><path d="M352 200V96a72 72 0 0 1 144 0v104" opacity=".22"/><path d="M324 200V96a100 100 0 0 1 200 0v104" opacity=".16"/><path d="M296 200V96a128 128 0 0 1 256 0v104" opacity=".11"/><path d="M268 200V96a156 156 0 0 1 312 0v104" opacity=".07"/></g></svg></div>
   <div class="hero-in">
     <p class="kicker">${esc(site.rav || '')}</p>
     <h1>${esc(site.title || site.name)}</h1>
