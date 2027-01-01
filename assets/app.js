@@ -581,6 +581,55 @@
   var sT;
   window.addEventListener('scroll', function () { clearTimeout(sT); sT = setTimeout(function () { if (!busy) keepScroll(); }, 150); }, { passive: true });
 
+  /* ================================================================ תצוגה */
+  (function () {
+    var root = document.documentElement;
+    var panel = document.getElementById('view');
+    var btn = $('[data-view]');
+    if (!panel || !btn) return;
+    var night = window.matchMedia('(prefers-color-scheme:dark)');
+    var range = document.getElementById('dim');
+    var shade = document.createElement('div');
+    shade.className = 'dim';
+    shade.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(shade);
+
+    function theme() {
+      var m = store.get('luria:theme', 'light');
+      var dark = m === 'dark' || (m === 'auto' && night.matches);
+      if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+      $('meta[name=theme-color]').content = dark ? '#05202a' : '#ffffff';
+      $$('input[name=theme]', panel).forEach(function (r) { r.checked = r.value === m; });
+    }
+    function dim() {
+      var v = Math.max(40, Math.min(100, parseInt(store.get('luria:dim', '100'), 10) || 100));
+      shade.style.opacity = String(1 - v / 100);
+      range.value = String(v);
+      range.setAttribute('aria-valuetext', v + '%');
+      $('[data-dim]', panel).textContent = v + '%';
+    }
+    function open(on) {
+      panel.hidden = !on;
+      btn.setAttribute('aria-expanded', String(on));
+      if (on) $('input:checked', panel).focus({ preventScroll: true });
+    }
+    btn.addEventListener('click', function () { open(panel.hidden); });
+    panel.addEventListener('change', function (e) {
+      if (e.target.name === 'theme') { store.set('luria:theme', e.target.value); theme(); }
+    });
+    range.addEventListener('input', function () { store.set('luria:dim', range.value); dim(); });
+    document.addEventListener('pointerdown', function (e) {
+      if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) open(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) { open(false); btn.focus(); }
+    });
+    if (night.addEventListener) night.addEventListener('change', theme);
+    window.addEventListener('luria:page', function () { open(false); });
+    theme();
+    dim();
+  })();
+
   /* ---------------- התחלה ---------------- */
   try {
     var now = JSON.parse(store.get(LS.now, 'null'));

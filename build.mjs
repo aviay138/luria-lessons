@@ -155,12 +155,16 @@ const IC = {
   // האתר נקרא מימין לשמאל: הבא נמצא משמאל
   next: svg('<path d="M18 5.2v13.6L8.4 12zM5.4 5.2h2v13.6h-2z"/>'),
   prev: svg('<path d="M6 5.2v13.6l9.6-6.8zM16.6 5.2h2v13.6h-2z"/>'),
+  view: svg('<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2v14a7 7 0 0 1 0-14z" fill-rule="evenodd"/>'),
   me: svg('<path d="M12 3.5a4.25 4.25 0 1 0 0 8.5 4.25 4.25 0 0 0 0-8.5zm0 2a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5zM12 13.5c-4.6 0-8 2.6-8 6v1h16v-1c0-3.4-3.4-6-8-6zm0 2c2.9 0 5.100 1.200 5.800 3H6.200c.7-1.800 2.900-3 5.800-3z"/>'),
   search: svg('<path d="M10.5 4a6.5 6.5 0 1 0 4 11.6l4.5 4.5 1.4-1.4-4.5-4.5A6.5 6.5 0 0 0 10.5 4zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/>'),
 };
 
 const GOOGLE =
   '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.500 0 6.600 1.200 9 3.600l6.700-6.700C35.600 2.600 30.200 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.800 6.100C12.300 13.200 17.600 9.500 24 9.500z"/><path fill="#4285F4" d="M46.100 24.600c0-1.600-.1-2.800-.4-4.100H24v7.800h12.500c-.3 2.100-1.600 5.200-4.700 7.300l7.600 5.900c4.500-4.200 6.700-10.300 6.700-16.900z"/><path fill="#FBBC05" d="M10.400 28.700c-.5-1.500-.8-3-.8-4.700s.3-3.200.8-4.700l-7.800-6.100C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.800-6.100z"/><path fill="#34A853" d="M24 48c6.200 0 11.500-2 15.400-5.600l-7.600-5.900c-2 1.400-4.700 2.400-7.800 2.400-6.400 0-11.700-3.700-13.600-8.900l-7.800 6.100C6.500 42.600 14.600 48 24 48z"/></svg>';
+
+/* רץ לפני הציור הראשון, כדי שמצב כהה לא יהבהב בלבן. ההמשך ב-app.js */
+const THEME_JS = `<script>try{var m=localStorage.getItem('luria:theme');if(m==='dark'||m==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#05202a'}}catch(e){}</script>`;
 
 /* ---------------------------------------------------------------- shell */
 
@@ -179,6 +183,7 @@ function shell({ title, desc, path, body, bodyClass = '', tone = '', extraHead =
 <link rel="canonical" href="${url}">
 <meta name="robots" content="${noindex ? 'noindex' : 'index'},follow">
 <meta name="theme-color" content="#ffffff">
+${THEME_JS}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(fullTitle)}">
@@ -198,13 +203,26 @@ ${extraHead}</head>
 <a class="skip" href="#page">דילוג לתוכן</a>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="/">${RAV}</a>
+    <a class="brand" href="/">${RAV.replace('אב״י ', '<i>אב״י </i>')}</a>
     <nav class="nav" aria-label="ניווט ראשי">
       ${link('topics', '/#topics', 'נושאים')}
       ${link('lessons', '/lessons.html', 'שיעורים')}
       ${link('videos', '/videos.html', 'וידאו')}
       <a class="nav-me" href="/progress.html" aria-label="ההתקדמות שלי" title="ההתקדמות שלי"${nav === 'me' ? ' aria-current="page"' : ''}>${IC.me}</a>
+      <button class="nav-view" type="button" data-view aria-expanded="false" aria-controls="view" aria-label="תצוגה: מצב כהה ובהירות" title="תצוגה">${IC.view}</button>
     </nav>
+  </div>
+  <div class="view" id="view" role="dialog" aria-labelledby="view-h" hidden>
+    <h2 id="view-h">תצוגה</h2>
+    <fieldset>
+      <legend class="sr">צבעי האתר</legend>
+      <label class="seg"><input type="radio" name="theme" value="light" checked><span>בהיר</span></label>
+      <label class="seg"><input type="radio" name="theme" value="dark"><span>כהה</span></label>
+      <label class="seg"><input type="radio" name="theme" value="auto"><span>לפי המכשיר</span></label>
+    </fieldset>
+    <label class="view-b" for="dim"><span>בהירות</span><b data-dim>100%</b></label>
+    <input type="range" id="dim" min="40" max="100" step="5" value="100">
+    <p>מעמעם את האתר בלבד. הבחירה נשמרת בדפדפן הזה.</p>
   </div>
 </header>
 <main id="page" tabindex="-1">
