@@ -21,6 +21,7 @@ const lessons = (data.lessons || [])
   .slice()
   .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id).localeCompare(String(b.id)));
 const demo = data.demoLesson || null;
+const videos = (data.videos || []).slice();
 
 const esc = (s) =>
   String(s ?? '')
@@ -108,6 +109,7 @@ const header = (prefix = '') => `<header class="top" id="topbar">
     <nav class="nav" aria-label="ניווט ראשי">
       <a href="${prefix}index.html#topics">נושאים</a>
       <a href="${prefix}index.html#lessons">שיעורים</a>
+      <a href="${prefix}videos.html">וידאו</a>
       <a href="${prefix}index.html#about">אודות</a>
     </nav>
   </div>
@@ -290,6 +292,30 @@ const lessonsSection = lessons.length
       <p>ברגע שהרב יעלה שיעור, הוא יופיע כאן עם הקלטה וסיכום מלא. <a href="l/demo.html">תצוגת דוגמה של שיעור ←</a></p>
     </div>`;
 
+/* ---------------------------------------------------------------- video */
+
+function videoCard(v, lazy = true) {
+  return `<article class="vcard">
+    <div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.yt)}" title="${esc(v.title)}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+    <h3>${esc(v.title)}</h3>
+    <p class="vmeta">${esc(v.topic || '')}</p>
+  </article>`;
+}
+
+const videoSection = videos.length
+  ? `<section class="sec wrap" id="video">
+    <div class="sec-head">
+      <p class="eyebrow">וידאו</p>
+      <h2>באורי שירים</h2>
+      <p class="sec-lead">שיעורים מצולמים של הרב, כל שיעור סביב שיר אחד — אפשר לצפות כאן בלי לצאת מהאתר.</p>
+    </div>
+    <div class="vgrid">${videos.slice(0, 3).map((v) => videoCard(v)).join('')}</div>
+    <p class="morelink"><a href="videos.html">לכל ${videos.length} השיעורים בוידאו ←</a></p>
+  </section>
+  ${divider}`
+  : '';
+
+
 const indexBody = `${header('')}
 <header class="hero">
   <div class="hero-glow" aria-hidden="true"></div>
@@ -321,6 +347,7 @@ const indexBody = `${header('')}
     ${lessonsSection}
   </section>
   ${divider}
+  ${videoSection}
   <section class="sec wrap" id="about">
     <div class="sec-head">
       <p class="eyebrow">על האתר</p>
@@ -396,6 +423,33 @@ for (const t of topics) written.push(out(`t/${topicSlug(t)}.html`, topicPage(t))
 for (const l of lessons) written.push(out(`l/${l.id}.html`, lessonPage(l, '../')));
 if (demo) written.push(out('l/demo.html', lessonPage(demo, '../', { demo: true })));
 
+if (videos.length) {
+  written.push(
+    out(
+      'videos.html',
+      shell({
+        title: 'באורי שירים · וידאו',
+        desc: 'שיעוריו המצולמים של הרב אב״י לוריא — ביאור לשירים, לצפייה באתר.',
+        canonical: `${BASE}/videos.html`,
+        body: `${header('')}
+<main>
+  <section class="sec wrap">
+    <div class="tpage-head">
+      <p class="eyebrow">וידאו</p>
+      <h1>באורי שירים</h1>
+      <p class="tag">${videos.length} שיעורים מצולמים, כל אחד סביב שיר אחד — לצפייה ישירה כאן.</p>
+    </div>
+    <div class="vgrid">${videos.map((v) => videoCard(v)).join('')}</div>
+    <p class="backlink"><a href="index.html">← לעמוד הראשי</a></p>
+  </section>
+</main>
+${footer('')}`,
+        bodyClass: 'page-videos',
+      })
+    )
+  );
+}
+
 // 404
 written.push(
   out(
@@ -417,6 +471,7 @@ const urls = [
   { loc: `${BASE}/`, pri: '1.0' },
   ...topics.map((t) => ({ loc: `${BASE}/t/${topicSlug(t)}.html`, pri: '0.8' })),
   ...lessons.map((l) => ({ loc: `${BASE}/l/${l.id}.html`, pri: '0.7', last: l.date })),
+  ...(videos.length ? [{ loc: `${BASE}/videos.html`, pri: '0.8' }] : []),
 ];
 written.push(
   out(

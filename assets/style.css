@@ -230,3 +230,14 @@ h2{font-family:var(--serif);font-weight:900;font-size:clamp(1.8rem,4.2vw,2.6rem)
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* ---------------- video ---------------- */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:1.4rem;margin-top:2rem}
+.vcard{border:1px solid var(--line);border-radius:4px;background:var(--panel);overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.vcard:hover{border-color:var(--line2);box-shadow:0 10px 30px rgba(7,82,115,.08)}
+.vframe{position:relative;aspect-ratio:16/9;background:#e8f1f6}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vcard h3{font-family:var(--serif);font-weight:700;font-size:1.05rem;line-height:1.4;padding:.9rem 1rem .1rem;color:var(--bone)}
+.vmeta{font-size:.82rem;color:var(--sage);padding:0 1rem .95rem;margin-top:.15rem}
+.morelink{margin-top:1.6rem;font-size:.95rem}
+.morelink a{color:var(--copper);text-decoration:none;border-bottom:1px solid var(--line2)}
