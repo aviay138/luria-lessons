@@ -337,3 +337,51 @@ html.has-mini body{padding-bottom:5.6rem}
   .mini-time{font-size:.72rem}
   html.has-mini body{padding-bottom:6rem}
 }
+
+/* ===========================================================
+   לוּחַ הסדרה + פוסטר בעמוד הנושא
+   =========================================================== */
+.sched{margin:2rem 0 2.4rem;padding:1.3rem;border:1px solid var(--line);border-radius:6px;background:var(--bg2)}
+.sched-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1.7rem;align-items:start}
+.sched-poster{margin:0}
+.sched-poster img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line2);box-shadow:0 8px 24px rgba(7,82,115,.10)}
+.sched h2{font-family:var(--serif);font-size:clamp(1.2rem,2.6vw,1.45rem);color:var(--bone);line-height:1.3}
+.sched h2::after{content:"";display:block;width:2.4rem;height:2px;margin-top:.55rem;background:var(--copper)}
+.sched-when{margin-top:.75rem;font-size:.96rem;color:var(--copper2);font-weight:500}
+.sched-where{margin-top:.15rem;font-size:.92rem;color:var(--sage)}
+.sched-list{list-style:none;margin-top:1rem}
+.sched-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem .9rem;align-items:baseline;padding:.7rem 0;border-top:1px solid var(--line)}
+.sched-date{display:flex;flex-direction:column;line-height:1.25;white-space:nowrap}
+.sched-date b{font-family:var(--serif);font-weight:700;font-size:.98rem;color:var(--copper2)}
+.sched-date time{font-size:.8rem;color:var(--sage);font-variant-numeric:tabular-nums}
+.sched-title{font-family:var(--serif);font-size:1rem;line-height:1.45;color:#22475c}
+.sched-badge{grid-column:2;justify-self:start;margin-top:.3rem;padding:.12rem .5rem;font-size:.72rem;letter-spacing:.06em;color:#fff;background:var(--copper);border-radius:99px}
+.sched-row.is-next{background:rgba(10,122,166,.05);border-radius:4px;padding-inline:.6rem;margin-inline:-.6rem}
+@media (max-width:780px){
+  .sched{padding:1rem}
+  .sched-inner{grid-template-columns:1fr;gap:1.1rem}
+  .sched-poster img{border-radius:5px}
+  .sched-row{grid-template-columns:1fr;gap:.15rem}
+  .sched-badge{grid-column:1}
+}
+
+/* ===========================================================
+   השיעור הבא — בכניסה לאתר
+   =========================================================== */
+.next-lesson{
+  margin:1.7rem auto 0;max-width:30rem;text-align:start;
+  padding:1rem 1.15rem;border:1px solid var(--line2);border-radius:6px;
+  background:#fff;box-shadow:0 10px 30px rgba(7,82,115,.10);
+}
+.nl-k{font-size:.74rem;letter-spacing:.18em;padding-inline-start:.18em;color:var(--copper);font-weight:700}
+.nl-date{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem;margin-top:.35rem}
+.nl-date b{font-family:var(--serif);font-weight:800;font-size:1.12rem;color:var(--copper2)}
+.nl-date time{font-size:.92rem;color:var(--sage);font-variant-numeric:tabular-nums}
+.nl-heb{font-size:.85rem;color:var(--sage)}
+.nl-title{font-family:var(--serif);font-weight:700;font-size:1.1rem;line-height:1.4;color:var(--bone);margin-top:.3rem}
+.nl-meta{font-size:.88rem;color:var(--mute);margin-top:.35rem;line-height:1.55}
+.nl-link{display:inline-block;margin-top:.6rem;font-size:.9rem;color:var(--copper);text-decoration:none;border-bottom:1px solid var(--line2)}
+@media (max-width:520px){
+  .next-lesson{margin-top:1.3rem;padding:.9rem 1rem}
+  .nl-title{font-size:1.02rem}
+}

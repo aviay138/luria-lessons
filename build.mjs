@@ -89,7 +89,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robot
 <link rel="preload" href="${prefix}fonts/noto-serif-hebrew-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${prefix}fonts/assistant-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${prefix}fonts/ruhl-he-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${prefix}assets/style.css?v=4">
+<link rel="stylesheet" href="${prefix}assets/style.css?v=5">
 ${extraHead}
 </head>
 <body class="${bodyClass}">
@@ -318,6 +318,31 @@ const videoSection = videos.length
   : '';
 
 
+
+function nextMeetingHTML(prefix = '') {
+  const today = new Date().toISOString().slice(0, 10);
+  let best = null;
+  for (const t of topics) {
+    const sch = t.schedule;
+    if (!sch || !sch.meetings) continue;
+    for (const m of sch.meetings) {
+      if (!m.date || m.date < today) continue;
+      if (!best || m.date < best.meeting.date) best = { topic: t, meeting: m, sch };
+    }
+  }
+  if (!best) return '';
+  const { topic: t, meeting: m, sch } = best;
+  const [y, mo, dd] = m.date.split('-');
+  const hebDate = new Date(m.date + 'T12:00:00').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<div class="next-lesson">
+    <p class="nl-k">השיעור הבא · ${esc(t.name)}</p>
+    <p class="nl-date"><b>${esc(m.heb || '')}</b> <time datetime="${esc(m.date)}">${dd}.${mo}.${y}</time><span class="nl-heb">${esc(hebDate)}</span></p>
+    <p class="nl-title">${esc(m.title || '')}</p>
+    <p class="nl-meta">${[sch.when, sch.where].filter(Boolean).map((x) => esc(x)).join(' · ')}</p>
+    <a class="nl-link" href="${topicHref(t, prefix)}">לכל מועדי הסדרה ←</a>
+  </div>`;
+}
+
 const indexBody = `${header('')}
 <header class="hero">
   <div class="hero-glow" aria-hidden="true"></div>
@@ -328,6 +353,7 @@ const indexBody = `${header('')}
     <p class="tag">${esc(site.tagline || '')}</p>
     <p class="hero-stats"><b>${lessons.length}</b> שיעורים · <b>${topics.length}</b> נושאים</p>
     <a class="cta" href="#lessons">${lessons.length ? 'לשיעורים' : 'מה יש כאן'} <span aria-hidden="true">↓</span></a>
+    ${nextMeetingHTML('')}
   </div>
 </header>
 <main>
@@ -386,6 +412,36 @@ const indexHTML = shell({
 
 /* ---------------------------------------------------------------- topic page */
 
+
+function scheduleHTML(t, prefix = '') {
+  const sch = t.schedule;
+  const poster = t.poster
+    ? `<figure class="sched-poster"><picture><source srcset="${prefix}${esc(t.poster.src)}" type="image/webp"><img src="${prefix}${esc(t.poster.jpg || t.poster.src)}" alt="${esc(t.poster.alt || '')}" loading="lazy" width="1200" height="670"></picture></figure>`
+    : '';
+  if (!sch || !sch.meetings || !sch.meetings.length) return poster ? `<section class="sched">${poster}</section>` : '';
+  const today = new Date().toISOString().slice(0, 10);
+  let nextIdx = sch.meetings.findIndex((m) => m.date >= today);
+  const rows = sch.meetings.map((m, i) => {
+    const [y, mo, dd] = m.date.split('-');
+    return `<li class="sched-row${i === nextIdx ? ' is-next' : ''}">
+      <span class="sched-date"><b>${esc(m.heb || '')}</b><time datetime="${esc(m.date)}">${dd}.${mo}.${y}</time></span>
+      <span class="sched-title">${esc(m.title || '')}</span>
+      ${i === nextIdx ? '<span class="sched-badge">המפגש הבא</span>' : ''}
+    </li>`;
+  }).join('');
+  return `<section class="sched" aria-labelledby="sched-h">
+    <div class="sched-inner">
+      ${poster}
+      <div class="sched-col">
+        <h2 id="sched-h">מועדי המפגשים</h2>
+        ${sch.when ? `<p class="sched-when">${esc(sch.when)}</p>` : ''}
+        ${sch.where ? `<p class="sched-where">${esc(sch.where)}</p>` : ''}
+        <ol class="sched-list">${rows}</ol>
+      </div>
+    </div>
+  </section>`;
+}
+
 function topicPage(t) {
   const its = lessons.filter((l) => l.topic === t.name);
   const body = `${header('../')}
@@ -396,6 +452,7 @@ function topicPage(t) {
     ${t.desc ? `<p class="tag">${esc(t.desc)}</p>` : ''}
     <p class="meta">${its.length ? `${its.length} שיעורים` : 'השיעורים בנושא הזה בדרך'}</p>
   </div>
+  ${scheduleHTML(t, '../')}
   ${its.length ? `<div class="lrows">${its.map((l, i) => lessonRow(l, i, '../')).join('')}</div>` : `<div class="empty"><p class="empty-t">עוד אין שיעורים בנושא הזה.</p></div>`}
   <p class="backlink"><a href="../index.html#topics">← כל הנושאים</a></p>
 </main>
