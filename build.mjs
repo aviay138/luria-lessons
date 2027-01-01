@@ -97,10 +97,11 @@ const rawLessons = (data.lessons || [])
   .map((l) => ({ ...l, duration: l.duration || DUR[l.id] || 0, sub: subjectSlug(l) }));
 const poetOf = (v) => (POETS.find(([re]) => re.test(v.title)) || [null, POET_REST])[1];
 const rawVideos = (data.videos || []).map((v) => ({ ...v, title: cleanTitle(v.title), poet: poetOf(v) }));
+const songVideos = rawVideos.filter((v) => !v.subject);
 const poets = [...POETS.map((p) => p[1]), POET_REST]
-  .map((name) => ({ name, items: rawVideos.filter((v) => v.poet === name) }))
+  .map((name) => ({ name, items: songVideos.filter((v) => v.poet === name) }))
   .filter((p) => p.items.length);
-const videos = poets.flatMap((p) => p.items);
+const videos = rawVideos;
 
 const subjects = [...SUBJECTS, FALLBACK]
   .map((s) => {
@@ -109,7 +110,7 @@ const subjects = [...SUBJECTS, FALLBACK]
       return i < 0 ? 1e6 : i;
     };
     const items = rawLessons.filter((l) => l.sub === s.slug).sort((a, b) => rank(a) - rank(b));
-    return { ...s, items, videos: s.videos ? videos : [] };
+    return { ...s, items, videos: rawVideos.filter((v) => (v.subject ? v.subject === s.slug : !!s.videos)) };
   })
   .filter((s) => s.items.length || s.videos.length);
 
@@ -649,7 +650,15 @@ for (const s of subjects) {
   const body = `${pageHead(s.name, s.desc)}
 <div class="wrap tbody">
   ${s.items.length ? rows(s.items, { frame: true }) : ''}
-  ${s.videos.length ? `<h2 class="h2">ביאורים לשירים</h2>${poetGroups(3)}` : ''}
+  ${
+    s.videos.length
+      ? `<h2 class="h2">${s.videos.every((v) => !v.subject) ? 'ביאורים לשירים' : 'שיעורים מצולמים'}</h2>${
+          s.videos.every((v) => !v.subject)
+            ? poetGroups(3)
+            : `<ul class="vgrid vgrid-s">${s.videos.map(videoCard).join('')}</ul>`
+        }`
+      : ''
+  }
 </div>
 ${otherSubjects(s)}`;
   out(`t/${s.slug}.html`, shell({ title: s.name, desc: s.desc, path: `/t/${s.slug}.html`, body, tone: s.tone, nav: 'topics', bodyClass: 'page-topic' }));
@@ -764,7 +773,7 @@ if (videos.length) {
       path: '/videos.html',
       nav: 'videos',
       bodyClass: 'page-topic',
-      body: `${pageHead('ביאורים לשירים', `${videos.length} שיעורים מצולמים, כל אחד סביב שיר אחד.`)}<div class="wrap tbody">${poetGroups()}</div>`,
+      body: `${pageHead('ביאורים לשירים', `${songVideos.length} שיעורים מצולמים, כל אחד סביב שיר אחד.`)}<div class="wrap tbody">${poetGroups()}</div>`,
     })
   );
 }
