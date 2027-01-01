@@ -94,7 +94,7 @@ ${extraHead}
 </head>
 <body class="${bodyClass}">
 ${body}
-<script src="${prefix}assets/app.js?v=1" defer></script>
+<script src="${prefix}assets/app.js?v=2" defer></script>
 </body>
 </html>
 `;
@@ -138,7 +138,7 @@ function player(l, prefix = '') {
     </div>`;
   }
   const dur = l.duration ? fmtDur(l.duration) : '';
-  return `<div class="player" data-player data-id="${esc(l.id)}" data-src="${prefix}${esc(l.audio)}">
+  return `<div class="player" data-player data-id="${esc(l.id)}" data-src="${prefix}${esc(l.audio)}" data-title="${esc(l.title)}">
     <div class="row">
       <button class="pbtn" type="button" data-act="toggle" aria-label="נגן או השהה">
         <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
