@@ -296,7 +296,7 @@ const lessonsSection = lessons.length
 
 function videoCard(v, lazy = true) {
   return `<article class="vcard">
-    <div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${esc(v.yt)}" title="${esc(v.title)}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+    <div class="vframe"><iframe src="https://www.youtube.com/embed/${esc(v.yt)}" title="${esc(v.title)}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
     <h3>${esc(v.title)}</h3>
     <p class="vmeta">${esc(v.topic || '')}</p>
   </article>`;
