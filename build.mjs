@@ -183,6 +183,7 @@ function sourcesHTML(l) {
       (s) => `<article class="src">
       <h3>${esc(s.title)}</h3>
       ${s.ref ? `<p class="srcref">${esc(s.ref)}</p>` : ''}
+      ${s.url ? `<p class="srcurl"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.urlLabel || s.url)}</a></p>` : ''}
       ${(s.p || []).map((p) => `<p>${esc(p)}</p>`).join('')}
     </article>`
     )
@@ -297,8 +298,8 @@ const lessonsSection = lessons.length
 function videoCard(v, lazy = true) {
   return `<article class="vcard">
     <div class="vframe"><iframe src="https://www.youtube.com/embed/${esc(v.yt)}" title="${esc(v.title)}" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
-    <h3>${esc(v.title)}</h3>
-    <p class="vmeta">${esc(v.topic || '')}</p>
+    <h3><a href="v/${esc(v.yt)}.html">${esc(v.title)}</a></h3>
+    <p class="vmeta">${esc(v.topic || '')}${v.summary ? ' · יש סיכום ומקורות' : ''}</p>
   </article>`;
 }
 
@@ -408,6 +409,29 @@ ${footer('../')}`;
   });
 }
 
+function videoPage(v) {
+  const body = `${header('../')}
+<main class="wrap">
+  <article class="lesson">
+    <p class="kicker">וידאו · ${esc(v.topic || '')}</p>
+    <h1>${esc(v.title)}</h1>
+    <div class="vframe wide"><iframe src="https://www.youtube.com/embed/${esc(v.yt)}" title="${esc(v.title)}" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+    ${v.summary ? `<section class="summary"><h2>מה נאמר בשיעור</h2>${summaryHTML(v)}</section>` : '<p class="pending-note">הסיכום והמקורות של השיעור הזה בעבודה.</p>'}
+    ${sourcesHTML(v)}
+    <p class="backlink"><a href="../videos.html">← לכל שיעורי הווידאו</a></p>
+  </article>
+</main>
+${footer('../')}`;
+  return shell({
+    title: v.title,
+    desc: (v.summary && v.summary.lead) || v.title,
+    canonical: `${BASE}/v/${v.yt}.html`,
+    body,
+    prefix: '../',
+    bodyClass: 'page-lesson page-video',
+  });
+}
+
 /* ---------------------------------------------------------------- write */
 
 const out = (rel, content) => {
@@ -422,6 +446,8 @@ written.push(out('index.html', indexHTML));
 for (const t of topics) written.push(out(`t/${topicSlug(t)}.html`, topicPage(t)));
 for (const l of lessons) written.push(out(`l/${l.id}.html`, lessonPage(l, '../')));
 if (demo) written.push(out('l/demo.html', lessonPage(demo, '../', { demo: true })));
+
+for (const v of videos) written.push(out(`v/${v.yt}.html`, videoPage(v)));
 
 if (videos.length) {
   written.push(
@@ -472,6 +498,7 @@ const urls = [
   ...topics.map((t) => ({ loc: `${BASE}/t/${topicSlug(t)}.html`, pri: '0.8' })),
   ...lessons.map((l) => ({ loc: `${BASE}/l/${l.id}.html`, pri: '0.7', last: l.date })),
   ...(videos.length ? [{ loc: `${BASE}/videos.html`, pri: '0.8' }] : []),
+  ...videos.filter((v) => v.summary).map((v) => ({ loc: `${BASE}/v/${v.yt}.html`, pri: '0.6' })),
 ];
 written.push(
   out(
