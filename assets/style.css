@@ -168,7 +168,7 @@ h2{font-family:var(--serif);font-weight:900;font-size:clamp(1.8rem,4.2vw,2.6rem)
 .chipbtn.ghost{margin-inline-start:auto}
 .chipbtn.ghost + .chipbtn.ghost{margin-inline-start:0}
 .chipbtn[aria-pressed="true"]{color:#fff;background:var(--copper);border-color:var(--copper)}
-.player.is-empty{opacity:.9}
+.player.is-empty{opacity:1}
 .player.is-empty .pbtn{background:rgba(10,122,166,.15);color:var(--copper);box-shadow:none}
 .seek-static{flex:1;color:var(--sage);font-size:.9rem}
 
