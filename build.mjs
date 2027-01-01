@@ -172,6 +172,32 @@ function summaryHTML(l) {
   return parts.join('\n');
 }
 
+function sourcesHTML(l) {
+  const list = l.sources || [];
+  const files = l.files || [];
+  if (!list.length && !files.length) return '';
+  const body = list
+    .map(
+      (s) => `<article class="src">
+      <h3>${esc(s.title)}</h3>
+      ${s.ref ? `<p class="srcref">${esc(s.ref)}</p>` : ''}
+      ${(s.p || []).map((p) => `<p>${esc(p)}</p>`).join('')}
+    </article>`
+    )
+    .join('\n');
+  const dl = files.length
+    ? `<ul class="files">${files
+        .map((f) => `<li><a href="${esc(f.path)}" download>${esc(f.name)}</a><span>${esc(f.kind || '')}</span></li>`)
+        .join('')}</ul>`
+    : '';
+  return `<section class="sources" id="sources">
+    <h2>הצגת מקורות</h2>
+    <p class="srcintro">המקורות שהשיעור עומד עליהם, כפי שנאמרו בשיעור.</p>
+    ${body}
+    ${dl}
+  </section>`;
+}
+
 /* ---------------------------------------------------------------- lesson page */
 
 function lessonPage(l, prefix = '', opts = {}) {
@@ -193,10 +219,12 @@ function lessonPage(l, prefix = '', opts = {}) {
     <h1>${esc(l.title)}</h1>
     ${metaBits.length ? `<p class="meta">${esc(metaBits.join(' · '))}</p>` : ''}
     ${player(l, prefix)}
-    <section class="summary">
+    ${l.pending ? `<div class="pending-note">הסיכום והמקורות של השיעור הזה בעבודה, ויופיעו כאן בקרוב. בינתיים אפשר לשמוע את ההקלטה.</div>` : ''}
+    ${l.pending ? '' : `<section class="summary">
       <h2>מה נאמר בשיעור</h2>
       ${summaryHTML(l) || '<p class="lead">הסיכום יופיע כאן.</p>'}
-    </section>
+    </section>`}
+    ${sourcesHTML(l)}
     <nav class="pager" aria-label="ניווט בין שיעורים">
       ${prev ? `<a class="pg" href="${lessonHref(prev, prefix)}"><small>הקודם</small><b>${esc(prev.title)}</b></a>` : '<span></span>'}
       ${next ? `<a class="pg nx" href="${lessonHref(next, prefix)}"><small>הבא</small><b>${esc(next.title)}</b></a>` : '<span></span>'}

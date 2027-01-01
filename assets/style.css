@@ -112,7 +112,7 @@ h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.85rem,4.4vw,2.7rem
 .card:hover::after{opacity:1}
 .cnum{font-family:var(--serif);font-weight:700;font-size:1.05rem;color:var(--gold);opacity:.85}
 .card h3{font-family:var(--serif);font-weight:700;font-size:1.42rem;line-height:1.3}
-.card p{font-size:.95rem;color:var(--mute);line-height:1.6}
+.card p{font-size:.95rem;color:var(--mute);line-height:1.6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .ccount{margin-top:auto;padding-top:.8rem;font-size:.86rem;color:var(--mute2);letter-spacing:.03em}
 
 /* ---------------- lesson rows ---------------- */
@@ -252,3 +252,21 @@ h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.85rem,4.4vw,2.7rem
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* ---------------- pending + sources ---------------- */
+.pending-note{
+  margin-top:1.6rem;padding:.95rem 1.1rem;border-radius:12px;font-size:.94rem;line-height:1.6;
+  color:#e6dcc6;background:rgba(226,180,103,.06);border:1px dashed var(--line2)
+}
+.sources{margin-top:3rem;padding-top:2.2rem;border-top:1px solid var(--line)}
+.sources h2{font-size:clamp(1.3rem,3vw,1.65rem)}
+.sources h2::after{content:"";display:block;width:2.6rem;height:2px;margin-top:.7rem;background:linear-gradient(90deg,var(--gold),transparent)}
+.srcintro{color:var(--mute2);font-size:.92rem;margin-top:.6rem}
+.src{margin-top:1.9rem;padding-inline-start:1.1rem;border-inline-start:2px solid var(--line2)}
+.src h3{font-family:var(--serif);font-weight:700;font-size:1.12rem;color:var(--gold2);line-height:1.4}
+.srcref{font-size:.84rem;color:var(--mute2);margin:.25rem 0 .8rem}
+.src p{color:#cfc8ba;line-height:1.9;margin-bottom:.85rem;font-size:1rem}
+.files{list-style:none;margin-top:1.8rem;display:flex;flex-direction:column;gap:.5rem}
+.files li{display:flex;align-items:center;gap:.7rem;font-size:.94rem}
+.files a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--line2)}
+.files span{color:var(--mute2);font-size:.82rem}
