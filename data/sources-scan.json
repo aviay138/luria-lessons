@@ -92,9 +92,16 @@
   },
   {
    "source": "מתת",
-   "status": "blocked",
+   "status": "done",
    "found": 0,
-   "note": "institution not identified - need the exact name or a link"
+   "note": "resolved by the user: מתת = מתיבתא, which was already checked and has none of his lessons"
   }
- ]
+ ],
+ "crawl_closed": true,
+ "summary": {
+  "sources_checked": 10,
+  "new_videos": 6,
+  "new_audio_lessons": 1,
+  "note": "crawl closed; remaining sources have nothing of his or host only YouTube embeds"
+ }
 }
