@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /l/demo.html
+Sitemap: https://luria.avihaydigital.com/sitemap.xml

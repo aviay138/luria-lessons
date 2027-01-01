@@ -1,0 +1,20 @@
+{
+  "name": "שיעורי הרב אבי לוריא",
+  "short_name": "שיעורים",
+  "description": "ארכיון שיעוריו של הרב אבי לוריא: הקלטה מלאה וסיכום כתוב לכל שיעור, מסודר לפי נושאים.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
