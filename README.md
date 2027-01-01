@@ -52,6 +52,11 @@ sitemap.xml, robots.txt, manifest.webmanifest, 404.html  (נוצרים)
 
 `l/demo.html` הוא עמוד דוגמה (noindex) שמראה איך נראה שיעור; הוא לא נכנס ל-sitemap.
 
+## התמונה שרואים כששולחים קישור
+
+לכל דף תמונה ב-`assets/og/`. אחרי הוספת שיעור: `node build.mjs`, ואז `python3 tools/og/make.py` (יוצר רק תמונות חסרות, `--all` יוצר הכול), ואז שוב `node build.mjs`.
+דרושים playwright, Pillow ו-Chrome. בלי זה שיעור חדש מקבל את התמונה של הנושא שלו.
+
 ## הרצה מקומית
 
 ```bash

@@ -168,7 +168,15 @@ const THEME_JS = `<script>try{var m=localStorage.getItem('luria:theme');if(m==='
 
 /* ---------------------------------------------------------------- shell */
 
-function shell({ title, desc, path, body, bodyClass = '', tone = '', extraHead = '', noindex = false, nav = '' }) {
+/* התמונה שרואים כששולחים קישור. לכל דף תמונה משלו ב-assets/og (נוצרות ב-tools/og/make.py),
+   ודף שעוד אין לו תמונה מקבל את של הנושא שלו או את הראשית */
+const ogFile = (path) => `/assets/og/${path.replace(/^\/|\.html$/g, '').replace(/\//g, '-') || 'home'}.jpg`;
+const ogImage = (path, fallback) => {
+  const hit = [ogFile(path), fallback && ogFile(fallback), '/assets/og/home.jpg'].filter(Boolean).find((f) => existsSync(join(ROOT, f)));
+  return hit ? `${hit}?v=${ver(hit)}` : '/assets/img/og.jpg';
+};
+
+function shell({ title, desc, path, body, bodyClass = '', tone = '', extraHead = '', noindex = false, nav = '', og = '' }) {
   const fullTitle = title ? `${title} · ${site.name}` : site.name;
   const d = esc(desc || site.description || '');
   const url = esc(BASE + path);
@@ -189,7 +197,11 @@ ${THEME_JS}
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${d}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${BASE}/assets/img/og.jpg">
+<meta property="og:image" content="${BASE}${ogImage(path, og)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(title || site.name)}">
 <meta property="og:locale" content="he_IL">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
@@ -437,6 +449,7 @@ function lessonPage(l, opts = {}) {
     title: l.title,
     desc: (l.summary && l.summary.lead) || `${l.title} – שיעור מוקלט של ${RAV}${s ? `, בנושא ${s.name}` : ''}.`,
     path: `/l/${l.id}.html`,
+    og: s ? subHref(s) : '',
     body,
     tone: s ? s.tone : '',
     bodyClass: 'page-lesson',
@@ -483,6 +496,7 @@ function videoPage(v) {
     title: v.title,
     desc: (v.summary && v.summary.lead) || `${v.title} – ביאור מצולם של ${RAV}.`,
     path: `/v/${v.yt}.html`,
+    og: '/t/shira.html',
     body,
     tone: s ? s.tone : '',
     nav: 'videos',
@@ -606,7 +620,7 @@ ${
 out(
   'index.html',
   shell({
-    desc: site.description || '',
+    desc: 'הקלטות מלאות ומקורות מנוקדים, מסודרים לפי נושאים. להאזנה באתר.',
     path: '/',
     body: homeBody,
     bodyClass: 'page-home',
@@ -812,6 +826,21 @@ out(
     },
     null,
     2
+  ) + '\n'
+);
+
+out(
+  'tools/og/list.json',
+  JSON.stringify(
+    [
+      { f: ogFile('/') },
+      ...subjects.map((s) => ({ f: ogFile(subHref(s)), t: s.name, k: 'שיעורים לפי נושאים' })),
+      ...frames.filter((t) => !subjects.some((s) => s.slug === frameSlug(t))).map((t) => ({ f: ogFile(frameHref(t)), t: t.name, k: 'שיעורים' })),
+      ...lessons.map((l) => ({ f: ogFile(lessonHref(l)), t: l.title, k: subjectOf(l).name })),
+      ...videos.map((v) => ({ f: ogFile(videoHref(v)), t: v.title, k: 'ביאורים לשירים, בווידאו' })),
+    ],
+    null,
+    1
   ) + '\n'
 );
 

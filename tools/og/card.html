@@ -1,0 +1,74 @@
+<!doctype html><html lang="he" style="overflow:hidden"><meta charset="utf-8"><style>
+@font-face{font-family:Frank;font-weight:300 900;src:url(/fonts/frank-he.woff2);unicode-range:U+0590-05FF,U+200C-200F,U+FB1D-FB4F}
+@font-face{font-family:Frank;font-weight:300 900;src:url(/fonts/frank-la.woff2)}
+@font-face{font-family:Plex;font-weight:600;src:url(/fonts/plex-he-600.woff2);unicode-range:U+0590-05FF,U+200C-200F}
+@font-face{font-family:Plex;font-weight:600;src:url(/fonts/plex-la-600.woff2)}
+*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;overflow:hidden;position:relative;font-family:Frank;color:#fff}
+canvas,.l{position:absolute;inset:0;width:1200px;height:630px}
+.fig{position:absolute;max-width:none}
+h1,p{direction:rtl}h1{position:absolute;font-weight:900;line-height:.86;letter-spacing:-.015em;white-space:nowrap}
+p{position:absolute;font:600 34px/1.25 Plex}
+</style><body><script>
+const Q=new URLSearchParams(location.search),V=Q.get('v')||'a';
+let seed=+(Q.get('s')||7);const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const layer=()=>{const c=document.createElement('canvas');c.width=2400;c.height=1260;document.body.append(c);const g=c.getContext('2d');g.scale(2,2);g.lineCap='round';return g};
+const el=(t,css,html)=>{const e=document.createElement(t);e.style.cssText=css;if(html!=null)e.innerHTML=html;document.body.append(e);return e};
+const fig=(x,y,h,extra='')=>{const e=new Image();e.src='/tools/og/rav.png';e.className='fig';e.style.cssText=`left:${x}px;top:${y}px;height:${h}px;${extra}`;document.body.append(e);return e};
+/* אלומת חוטים: f(t,i) => [x,y,z]; i בין 1- ל-1. z>0 מצויר בשכבה הקדמית */
+function sheet(back,front,f,o){
+  const N=o.n,S=o.seg||150;
+  for(let k=0;k<N;k++){
+    const i=mix(-1,1,(k+R()*.9)/N),w=(o.w||1)*(.45+R()*1.1),j=R();
+    let p=f(0,i,j);
+    for(let s=1;s<=S;s++){
+      const t=s/S,q=f(t,i,j),z=(p[2]+q[2])/2;
+      const g=z>0?front:back;
+      const a=o.fade?o.fade(t,i):1;
+      if(a>.01){
+        const lit=Math.min(1,Math.max(0,.5+z*.5+(j-.5)*.5));
+        g.strokeStyle=o.col(lit,t,i,a*(z>0?(o.fa??.85):(o.ba??.6)));
+        g.lineWidth=w*(o.tw?o.tw(t):1);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();
+      }
+      p=q;
+    }
+  }
+}
+const ramp=(st,x)=>{x=Math.min(.9999,Math.max(0,x))*(st.length-1);const n=x|0,f=x-n,a=st[n],b=st[n+1];return [0,1,2].map(c=>Math.round(mix(a[c],b[c],f)))};
+const colr=st=>(l,t,i,a)=>{const c=ramp(st,l);return `rgba(${c},${a})`};
+const SEA=[[3,64,82],[0,112,138],[30,170,186],[134,226,228],[240,255,252]];
+const DEEP=[[2,52,70],[0,86,108],[0,122,146],[18,160,176],[120,214,218]];
+const WEAVE=[[0,78,98],[0,112,138],[10,146,166],[44,184,196],[96,214,216]];
+function A(){
+  document.body.style.background='radial-gradient(980px 760px at 20% 74%,#0c7c90 0,#045266 40%,#01222c 100%)';
+  const T=Q.get('t'),B={x:236,y:556},vr=(seed%97)/97;
+  const b0=layer();
+  const ray=(t,i,j)=>{const an=mix(-3.05,-.16,(i+1)/2)+Math.sin(t*5+i*9)*.04,r=mix(20,900,Math.pow(t,1.1));return [B.x+Math.cos(an)*r,B.y+Math.sin(an)*r*.95,-1+t*1.5]};
+  sheet(b0,b0,ray,{n:260,w:.9,ba:.5,fa:.5,col:colr(SEA),fade:t=>sm(0,.1,t)*(1-sm(.3,1,t))*.75});
+  const b1=layer();
+  if(!T){
+    el('h1','right:54px;top:62px;font-size:104px','שיעורי הרב');
+    el('h1','right:48px;top:166px;font-size:212px;line-height:.84','אב״י<br>לוריא');
+  }else{
+    el('p','right:56px;top:46px;font-size:34px;color:#a9eceb',Q.get('k')||'');
+    const h=el('h1','right:54px;top:0;width:640px;white-space:normal;text-wrap:balance;line-height:.95',null);T.replace(/\u00a0/g,' ').split(/ — | – |: | · | \/ /).forEach((x,n)=>{if(n)h.append(document.createElement('br'));h.append(x)});
+    let f=132;do{h.style.fontSize=(f-=2)+'px'}while(f>54&&(h.offsetHeight>350||h.scrollWidth>642));
+    const y=100+Math.max(0,(380-h.offsetHeight)*.42);h.style.top=y+'px';document.body.dataset.b=y+h.offsetHeight;
+  }
+  fig(-66,-56,730);
+  const g=el('div','position:absolute;left:-60px;top:330px;width:620px;height:420px;background:radial-gradient(closest-side,#d8fffa 0,#7fe6e388 28%,#7fe6e300 100%);mix-blend-mode:screen;opacity:.26');
+  const f1=layer();
+  const A1=T?54:104,CY=T?Math.min(512,+document.body.dataset.b+58):336,PH=T?mix(.2,1.15,vr):.72,K=T?mix(5.4,7.2,(vr*7)%1):6.35;
+  const sh=(t,i,j)=>{const x=mix(B.x+52,1300,t),th=PH+t*K,W=mix(5,A1,sm(0,.6,t));
+    const c=mix(B.y-14,CY,sm(0,.95,t))+Math.sin(t*5+PH)*(T?40:58)*sm(.05,.5,t);
+    return [x+i*18*Math.sin(th),c+i*W*Math.cos(th)+Math.sin(t*22+i*4+j*3)*2.2,Math.sin(th)*(.35+.65*Math.abs(i))*Math.sign(i||1)]};
+  const on=x=>sm(560,660,x);
+  sheet(b1,f1,sh,{n:170,w:1.15,ba:.8,fa:T?.42:.7,seg:220,fade:t=>sm(0,.03,t),col:(l,t,i,a)=>{const x=mix(B.x+52,1300,t),k=on(x),c=ramp(SEA,l),d=ramp(WEAVE,l);return `rgba(${c.map((v,n)=>Math.round(mix(v,d[n],k)))},${a})`}});
+  const lo=(t,i,j)=>{const x=mix(330,1260,t),th=1.2+t*4.4+vr;return [x,612+Math.sin(t*5+1+vr*3)*18+i*mix(6,58,sm(0,.5,t))*Math.cos(th)+Math.sin(t*19+i*5)*3,Math.sin(th)*i+.25]};
+  sheet(f1,f1,lo,{n:150,w:1.2,ba:.8,fa:.9,col:colr(SEA),seg:170,fade:t=>sm(0,.12,t)});
+  const le=(t,i,j)=>{const x=mix(-40,300,t),th=.5+t*3;return [x,626+Math.sin(t*4)*10+i*44*Math.cos(th)+Math.sin(t*17+i*5)*2,.3+i*.5]};
+  sheet(f1,f1,le,{n:120,w:1.2,ba:.9,fa:.9,col:colr(DEEP),seg:90,fade:t=>1-sm(.35,1,t)});
+  if(T)el('p','right:56px;bottom:38px;font-size:36px;text-shadow:0 0 18px #01222c,0 0 8px #01222c',Q.get('m')||'');
+}
+A();
+</script>
