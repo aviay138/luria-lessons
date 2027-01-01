@@ -94,7 +94,7 @@ ${extraHead}
 </head>
 <body class="${bodyClass}">
 ${body}
-<script src="${prefix}assets/app.js?v=2" defer></script>
+<script src="${prefix}assets/app.js?v=3" defer></script>
 </body>
 </html>
 `;

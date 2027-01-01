@@ -172,6 +172,10 @@
     var cur = a ? a.currentTime || 0 : 0;
     var dur = a && isFinite(a.duration) ? a.duration : 0;
     var playing = a ? !a.paused : false;
+    if (!dur && CUR.id) {
+      /* עוד לא נטען: מציגים את המקום השמור */
+      cur = parseFloat(store.get(LS_POS + CUR.id, '0')) || 0;
+    }
 
     document.querySelectorAll('[data-player]').forEach(function (box) {
       var mine = box.getAttribute('data-id') === CUR.id;
@@ -262,39 +266,56 @@
     }
   });
 
+  /* דפדפן חוסם השמעה אוטומטית: מחכים למגע הראשון ואז ממשיכים מאותה נקודה */
+  function armGesture() {
+    if (armGesture.armed) return;
+    armGesture.armed = true;
+    var go = function () {
+      document.removeEventListener('pointerdown', go, true);
+      document.removeEventListener('keydown', go, true);
+      document.removeEventListener('touchstart', go, true);
+      armGesture.armed = false;
+      var a = audio();
+      if (!a.getAttribute('src') && CUR.id) load(CUR.id, CUR.src, CUR.title, CUR.href);
+      a.play().catch(function () {});
+    };
+    document.addEventListener('pointerdown', go, true);
+    document.addEventListener('keydown', go, true);
+    document.addEventListener('touchstart', go, true);
+  }
+
   /* ---------------- שחזור האזנה אחרי מעבר עמוד ---------------- */
   (function restore() {
     var saved = nowRead();
     if (!saved) return;
     CUR = { id: saved.id, src: saved.src, title: saved.title || '', href: saved.href || '' };
-    var onPage = onOwnPage();
 
-    if (onPage) {
+    if (onOwnPage()) {
       /* בעמוד של השיעור עצמו: הנגן הרגיל ממשיך מאותה נקודה */
       var box = document.querySelector('[data-player][data-id="' + CUR.id + '"]');
-      var src = box.getAttribute('data-src');
-      load(CUR.id, src, CUR.title, location.pathname + location.search, saved.t || 0);
+      load(CUR.id, box.getAttribute('data-src'), CUR.title, location.pathname + location.search, saved.t || 0);
+      var a = audio();
       if (saved.playing) {
-        var a = A;
-        var go = function () {
-          a.removeEventListener('canplay', go);
-          if (saved.t) { try { a.currentTime = saved.t; } catch (e) {} }
-          a.play().catch(function () { sync(); });
-        };
-        if (a.readyState >= 2) go(); else a.addEventListener('canplay', go);
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { armGesture(); sync(); });
       }
+      sync();
       return;
     }
 
-    /* בעמוד אחר: מציגים את הנגן המלווה. ההשמעה ממשיכה אם הדפדפן מאפשר. */
+    /* בעמוד אחר: נגן מלווה, טוען את השיעור ועוצר במקום השמור */
     showMini(true);
     var a2 = audio();
-    a2.src = saved.src;
     a2.addEventListener('loadedmetadata', function () {
-      if (saved.t && isFinite(saved.t)) { try { a2.currentTime = saved.t; } catch (e) {} }
-      if (saved.playing) a2.play().catch(function () { sync(); });
+      if (saved.t) { try { a2.currentTime = saved.t; } catch (e) {} }
       sync();
-    });
+      if (saved.playing) a2.play().catch(function () { armGesture(); sync(); });
+    }, { once: true });
+    a2.src = saved.src;
+    if (saved.playing) {
+      var p2 = a2.play();
+      if (p2 && p2.catch) p2.catch(function () { armGesture(); sync(); });
+    }
     sync();
   })();
 
