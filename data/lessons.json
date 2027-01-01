@@ -91,6 +91,11 @@
    "name": "שיעורים נוספים",
    "slug": "others",
    "desc": "שיעורים שלא נמסרו במסגרת קבועה."
+  },
+  {
+   "name": "ישיבת רמת גן",
+   "slug": "ramatgan",
+   "desc": "שיעורים בישיבת רמת גן — סדרת ״מתמוני הספירה״, קנייני התורה לספירת העומר."
   }
  ],
  "lessons": [
@@ -1330,6 +1335,16 @@
      "urlLabel": "המעשה במלואו — ויקיטקסט"
     }
    ]
+  },
+  {
+   "id": "l50",
+   "title": "וּמַכְרִיעוֹ לְכַף זְכוּת — מתמוני הספירה, יום מ״א לעומר",
+   "topic": "ישיבת רמת גן",
+   "audio": "audio/l50.m4a",
+   "duration": "268",
+   "sourceName": "ישיבת רמת גן — מתמוני הספירה (Spreaker)",
+   "pending": true,
+   "origin": "https://www.spreaker.com/episode/wmakeriy-wo-lekap-zekwt-m-tmwny-hspyrh-hd-w-rb-ym-ywm-l-wmr-hrb-by-lwry-r-m-bysybt-hhsdr-zpt--53892497"
   }
  ],
  "demoLesson": {
