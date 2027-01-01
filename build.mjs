@@ -350,6 +350,16 @@ function summaryHTML(l) {
 
 const hasSources = (l) => !!((l.sources && l.sources.length) || (l.files && l.files.length));
 
+/* איפה קוראים את השיר המלא: lyrics.json, לפי מזהה היוטיוב. אין שם רשומה? קישור לחיפוש בגוגל */
+const LYRICS = JSON.parse(readFileSync(join(ROOT, 'lyrics.json'), 'utf8'));
+function fullSong(v, by) {
+  const isSong = (v.sources || []).some((s) => !s.free && /מילות השיר/.test(s.ref || ''));
+  const e = LYRICS[v.yt] || (isSong ? { q: `${cleanTitle(v.title)} ${by || ''} מילים` } : null);
+  if (!v.yt || !e) return '';
+  const url = e.url || `https://www.google.com/search?q=${encodeURIComponent(e.q)}`;
+  return `<p class="full-song"><a href="${esc(url)}" target="_blank" rel="noopener"><b>${e.url ? 'לקריאת השיר המלא' : 'לחיפוש השיר המלא'}</b> <span>${esc(e.url ? e.site : 'בגוגל')}</span></a></p>`;
+}
+
 /* זכויות יוצרים: משיר מוגן מוצגות באתר 2–3 שורות בלבד, גם אם ב-lessons.json יש יותר.
    חל על כל סרטון שהמקור שלו הוא "מילות השיר". שיר חופשי או שיר שיש לו רשות: "free": true ברשומת המקור */
 function songQuote(v, s) {
@@ -362,13 +372,14 @@ function songQuote(v, s) {
   const song = all.slice(i);
   const q = song.slice(0, Math.max(2, Math.min(3, Math.floor(song.length * 0.12)))).map((p) => (p.length > 90 ? p.slice(0, p.lastIndexOf(' ', 90)) : p));
   if (q.length) q[q.length - 1] = q[q.length - 1].replace(/[\s,;:.–-]+$/, '') + '…';
-  const by = names[1] || names[0];
+  const by = LYRICS[v.yt]?.by || names[1] || names[0];
   return {
     ...s,
     title: cleanTitle(s.title),
     ref: `שורות הפתיחה${by ? `, ${by}` : ''}. השיר מוגן בזכויות יוצרים ולכן מובא כאן רק ציטוט קצר.`,
     p: q,
-    urlLabel: 'הסרטון ביוטיוב',
+    url: '',
+    more: fullSong(v, by),
   };
 }
 
@@ -383,6 +394,7 @@ function sourcesHTML(l) {
         ${s.ref ? `<p class="src-ref">${esc(s.ref)}</p>` : ''}
       </header>
       ${s.p && s.p.length ? `<div class="src-text">${s.p.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
+      ${s.more || ''}
       ${s.url ? `<p class="src-url"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.urlLabel || s.url)}</a></p>` : ''}
     </article>`
     )
@@ -412,6 +424,7 @@ function readingHTML(l) {
     : `<p class="soon">${hasSources(l) ? 'הסיכום הכתוב של השיעור הזה בהכנה.' : 'הסיכום הכתוב והמקורות של השיעור הזה בהכנה.'}</p>`;
   return `<div class="read">
     ${sum ? `<section class="summary" aria-labelledby="sum-h"><h2 id="sum-h">מה נאמר בשיעור</h2>${aiNote('הסיכום')}${sum}</section>` : note}
+    ${(l.sources || []).some((s) => songQuote(l, s).more) ? '' : fullSong(l)}
     ${sourcesHTML(l)}
   </div>`;
 }
