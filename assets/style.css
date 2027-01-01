@@ -331,3 +331,12 @@ button.pbtn:hover{background:var(--deep)}
   *{transition:none!important;scroll-behavior:auto!important}
 }
 @media print{.top,.stage .ctl,.opts,.mini,.more,.foot,.ghost,.zoom{display:none!important}}
+
+/* דיוקן בעמוד אודות */
+.about-portrait{
+  float:left;width:clamp(120px,26vw,180px);height:auto;margin:0 0 1rem 1.4rem;
+  border-radius:50%;border:2px solid rgba(10,122,166,.28);box-shadow:0 10px 26px rgba(7,82,115,.14);
+}
+@media (max-width:560px){
+  .about-portrait{float:none;display:block;margin:0 auto 1rem;width:132px}
+}

@@ -542,6 +542,7 @@ ${
 
 <section class="wrap sec about" id="about" aria-labelledby="about-h">
   <h2 id="about-h" class="h2">על האתר</h2>
+  <img class="about-portrait" src="/assets/img/rav-about.webp" alt="${RAV}" width="620" height="620" loading="lazy">
   <div>
     <p>כאן נאספים שיעוריו של ${RAV}. כל שיעור מובא בהקלטה מלאה, והסיכומים הכתובים והמקורות מתווספים אליו בהדרגה.</p>
     <p>השיעורים מסודרים לפי מה שנלמד בהם. הם נמסרו במסגרות שונות: ${frames
