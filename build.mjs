@@ -217,6 +217,7 @@ ${body}
 <div class="sr" id="live" aria-live="polite"></div>
 <script src="${asset('assets/playlist.js')}" defer></script>
 <script src="${asset('assets/app.js')}" defer></script>
+<script data-goatcounter="https://luria.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
 `;
