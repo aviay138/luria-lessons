@@ -199,58 +199,6 @@
   /* ---------------------------------------------------- הממשק בעמוד ההתקדמות */
   var state = 'load', message = '', savedAt = null;
 
-<<<<<<< Updated upstream
-  function css() {
-    if (styles) return;
-    styles = true;
-    var s = document.createElement('style');
-    s.textContent = [
-      '.lsync{position:relative;z-index:70;direction:rtl;font:400 .95rem/1.2 Heebo,"Segoe UI",Arial,sans-serif;color:#1c2340}',
-      '.lsync.is-fixed{position:fixed;inset-inline-end:.8rem;bottom:.8rem}',
-      'html.has-mini .lsync.is-fixed{bottom:calc(5.2rem + env(safe-area-inset-bottom) + .6rem)}',
-      '.lsync.is-inline{display:inline-flex;align-items:center;font:inherit;color:inherit}',
-      '.lsync.is-inline .lsync-b{background:transparent;border-color:currentColor;box-shadow:none;padding:.2rem .5rem;min-height:2.2rem;opacity:.9}',
-      '.lsync.is-inline .lsync-b:hover{background:#ffffff1f;opacity:1}',
-      '.lsync-b{display:flex;align-items:center;gap:.45rem;background:#fff;border:1px solid #d8dee9;border-radius:999px;padding:.45rem .8rem;box-shadow:0 2px 10px #1c234022;cursor:pointer;min-height:2.5rem;font:inherit;color:inherit}',
-      '.lsync-b:hover{background:#f4f7fb}',
-      '.lsync-b:focus-visible{outline:3px solid #1d4f9c;outline-offset:2px}',
-      '.lsync-b img,.lsync-b svg{width:1.15rem;height:1.15rem;flex:none}',
-      '.lsync-b img{border-radius:50%}',
-      '.lsync.is-inline .lsync-p{inset-inline-end:auto;inset-inline-start:0;top:calc(100% + .45rem);bottom:auto}',
-      '.lsync-p{position:absolute;inset-inline-end:0;bottom:calc(100% + .45rem);background:#fff;border:1px solid #d8dee9;border-radius:.7rem;box-shadow:0 8px 26px #1c234033;padding:.7rem .85rem;min-width:15rem;max-width:19rem;text-align:start}',
-      '.lsync-p p{margin:0 0 .6rem;font-size:.85rem;line-height:1.45;color:#4a5470}',
-      '.lsync-p button{font:inherit;background:#f4f7fb;border:1px solid #d8dee9;border-radius:.45rem;padding:.35rem .7rem;cursor:pointer;min-height:2.2rem}',
-      '.lsync-p button:hover{background:#e9eff7}',
-      '.lsync-err{margin:.5rem 0 0;font-size:.8rem;color:#a3242b;max-width:17rem}',
-      '@media print{.lsync{display:none!important}}'
-    ].join('');
-    document.head.appendChild(s);
-  }
-
-  function gicon() {
-    return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v7.8h12.5c-.3 2.1-1.6 5.2-4.7 7.3l7.6 5.9c4.5-4.2 6.7-10.3 6.7-16.9z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2 15.4-5.6l-7.6-5.9c-2 1.4-4.7 2.4-7.8 2.4-6.4 0-11.7-3.7-13.6-8.9l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
-  }
-
-  function avatar(u) {
-    if (u.photoURL) return '<img src="' + u.photoURL.replace(/"/g, '&quot;') + '" alt="" referrerpolicy="no-referrer">';
-    return gicon();
-  }
-
-  function paint(state, err) {
-    if (!wrap) return;
-    css();
-    if (state === 'off') {
-      btn.innerHTML = gicon() + '<span>התחברות</span>';
-      btn.setAttribute('aria-label', 'התחברות עם גוגל, כדי לשמור את ההתקדמות בין מכשירים');
-      btn.disabled = false;
-    } else if (state === 'busy') {
-      btn.innerHTML = gicon() + '<span>מתחבר…</span>';
-      btn.disabled = true;
-    } else if (state === 'on') {
-      btn.innerHTML = avatar(user) + '<span>' + ((user && user.displayName) ? user.displayName.split(' ')[0] : 'מחובר') + '</span>';
-      btn.setAttribute('aria-label', 'החשבון המחובר: ' + ((user && user.displayName) || '') + '. לחיצה תפתח אפשרויות');
-      btn.disabled = false;
-=======
   function paint(next, msg) {
     if (next) { state = next; message = msg || ''; }
     var box = document.querySelector('[data-account]');
@@ -267,7 +215,6 @@
       $('time').textContent = savedAt
         ? 'ההתקדמות נשמרה בחשבון בשעה ' + savedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '.'
         : 'שומרים את ההתקדמות בחשבון…';
->>>>>>> Stashed changes
     }
     $('note').textContent = message;
   }
@@ -280,42 +227,6 @@
     load().catch(function () {
       paint('fail', 'אי אפשר להתחבר כרגע. ייתכן שהרשת או הסינון במכשיר חוסמים את Google. ההתקדמות ממשיכה להישמר בדפדפן הזה.');
     });
-<<<<<<< Updated upstream
-    wrap.appendChild(panel);
-  }
-
-  /* אם העיצוב מספק מקום משלו לכפתור (data-luria-sync), יושבים בו;
-     אחרת נשארים בפינה. כדי להעביר את הכפתור לפריסה: להוסיף data-luria-sync לאלמנט הרצוי. */
-  function slot() {
-    var el = document.querySelector('[data-luria-sync]');
-    if (el) return el;
-    var nav = document.querySelector('.top .nav');
-    return null;
-  }
-
-  function ui() {
-    if (wrap) return;
-    css();
-    wrap = document.createElement('div');
-    var into = slot();
-    wrap.className = 'lsync ' + (into ? 'is-inline' : 'is-fixed');
-    btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'lsync-b';
-    btn.addEventListener('click', function () {
-      if (user) { panelOn(); return; }
-      signIn();
-    });
-    wrap.appendChild(btn);
-    (into || document.body).appendChild(wrap);
-    paint('off');
-    var hint = rd(HINT);
-    if (hint) load().then(function (x) {
-      x.a.getRedirectResult(x.auth).catch(function () {});
-      x.a.onAuthStateChanged(x.auth, onUser);
-    }).catch(function () { paint('off'); });
-=======
->>>>>>> Stashed changes
   }
 
   /* ---------------------------------------------------- התחברות */
