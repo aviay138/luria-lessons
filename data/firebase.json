@@ -1,0 +1,9 @@
+{
+  "_note": "Firebase web app config for project luria-lessons (public data, shipped to browsers). Auth: Google provider enabled. Firestore: database NOT created yet.",
+  "apiKey": "AIzaSyA7DVPzxtSpyhX8yPmX8h82RZ3X4PpbMkE",
+  "authDomain": "luria-lessons.firebaseapp.com",
+  "projectId": "luria-lessons",
+  "storageBucket": "luria-lessons.firebasestorage.app",
+  "messagingSenderId": "753405241649",
+  "appId": "1:753405241649:web:8a214577b05c4cead12810"
+}
