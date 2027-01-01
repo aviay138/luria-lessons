@@ -247,3 +247,33 @@ h2{font-family:var(--serif);font-weight:900;font-size:clamp(1.8rem,4.2vw,2.6rem)
 .vframe.wide iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vcard h3 a{text-decoration:none;color:inherit}
 .vcard h3 a:hover{color:var(--copper)}
+
+/* ===========================================================
+   קריאוּת הטקסט — בלוקי הסיכום והצגת המקורות בלבד
+   (טיפוגרפיה: פונט, גודל, ריווח שורות ופסקאות. אין שינוי מבנה או צבע.)
+   =========================================================== */
+.summary .lead{
+  font-family:var(--serif);font-size:clamp(1.14rem,1.1vw + .92rem,1.3rem);
+  line-height:1.85;max-width:33em;text-wrap:pretty;
+}
+.summary p,.summary .points li{
+  font-family:var(--serif);font-size:clamp(1.06rem,.35vw + 1rem,1.2rem);
+  line-height:1.95;max-width:33em;text-align:right;text-wrap:pretty;
+}
+.summary p{margin-bottom:1.15rem}
+.summary h3{margin-top:2.1rem}
+.summary .points li{line-height:1.85}
+.sources .src p{
+  font-family:var(--serif);font-size:clamp(1.08rem,.4vw + 1rem,1.22rem);
+  line-height:2;margin-bottom:1.2rem;max-width:33em;text-align:right;text-wrap:pretty;
+}
+.src h3{font-size:1.18rem}
+.srcref{font-size:.88rem;letter-spacing:.01em}
+/* ניקוד: ריווח עדין בין אותיות וקצת אוויר בין שורות כדי שהתגים ינשמו */
+.src p,.summary .lead{letter-spacing:.005em}
+@media (max-width:640px){
+  .summary .lead{font-size:1.16rem;line-height:1.9}
+  .summary p,.summary .points li,.sources .src p{font-size:1.19rem;line-height:1.95;max-width:none}
+  .sources .src p{line-height:2}
+  .src{padding-inline-start:.85rem}
+}
