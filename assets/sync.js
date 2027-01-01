@@ -194,13 +194,18 @@
     styles = true;
     var s = document.createElement('style');
     s.textContent = [
-      '.lsync{position:fixed;inset-inline-end:.8rem;bottom:.8rem;z-index:70;direction:rtl;font:400 .95rem/1.2 Heebo,"Segoe UI",Arial,sans-serif;color:#1c2340}',
-      'html.has-mini .lsync{bottom:calc(5.2rem + env(safe-area-inset-bottom) + .6rem)}',
+      '.lsync{position:relative;z-index:70;direction:rtl;font:400 .95rem/1.2 Heebo,"Segoe UI",Arial,sans-serif;color:#1c2340}',
+      '.lsync.is-fixed{position:fixed;inset-inline-end:.8rem;bottom:.8rem}',
+      'html.has-mini .lsync.is-fixed{bottom:calc(5.2rem + env(safe-area-inset-bottom) + .6rem)}',
+      '.lsync.is-inline{display:inline-flex;align-items:center;font:inherit;color:inherit}',
+      '.lsync.is-inline .lsync-b{background:transparent;border-color:currentColor;box-shadow:none;padding:.2rem .5rem;min-height:2.2rem;opacity:.9}',
+      '.lsync.is-inline .lsync-b:hover{background:#ffffff1f;opacity:1}',
       '.lsync-b{display:flex;align-items:center;gap:.45rem;background:#fff;border:1px solid #d8dee9;border-radius:999px;padding:.45rem .8rem;box-shadow:0 2px 10px #1c234022;cursor:pointer;min-height:2.5rem;font:inherit;color:inherit}',
       '.lsync-b:hover{background:#f4f7fb}',
       '.lsync-b:focus-visible{outline:3px solid #1d4f9c;outline-offset:2px}',
       '.lsync-b img,.lsync-b svg{width:1.15rem;height:1.15rem;flex:none}',
       '.lsync-b img{border-radius:50%}',
+      '.lsync.is-inline .lsync-p{inset-inline-end:auto;inset-inline-start:0;top:calc(100% + .45rem);bottom:auto}',
       '.lsync-p{position:absolute;inset-inline-end:0;bottom:calc(100% + .45rem);background:#fff;border:1px solid #d8dee9;border-radius:.7rem;box-shadow:0 8px 26px #1c234033;padding:.7rem .85rem;min-width:15rem;max-width:19rem;text-align:start}',
       '.lsync-p p{margin:0 0 .6rem;font-size:.85rem;line-height:1.45;color:#4a5470}',
       '.lsync-p button{font:inherit;background:#f4f7fb;border:1px solid #d8dee9;border-radius:.45rem;padding:.35rem .7rem;cursor:pointer;min-height:2.2rem}',
@@ -255,11 +260,21 @@
     wrap.appendChild(panel);
   }
 
+  /* אם העיצוב מספק מקום משלו לכפתור (data-luria-sync), יושבים בו;
+     אחרת נשארים בפינה. כדי להעביר את הכפתור לפריסה: להוסיף data-luria-sync לאלמנט הרצוי. */
+  function slot() {
+    var el = document.querySelector('[data-luria-sync]');
+    if (el) return el;
+    var nav = document.querySelector('.top .nav');
+    return null;
+  }
+
   function ui() {
     if (wrap) return;
     css();
     wrap = document.createElement('div');
-    wrap.className = 'lsync';
+    var into = slot();
+    wrap.className = 'lsync ' + (into ? 'is-inline' : 'is-fixed');
     btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'lsync-b';
@@ -268,7 +283,7 @@
       signIn();
     });
     wrap.appendChild(btn);
-    document.body.appendChild(wrap);
+    (into || document.body).appendChild(wrap);
     paint('off');
     var hint = rd(HINT);
     if (hint) load().then(function (x) {
