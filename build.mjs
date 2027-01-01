@@ -350,9 +350,32 @@ function summaryHTML(l) {
 
 const hasSources = (l) => !!((l.sources && l.sources.length) || (l.files && l.files.length));
 
+/* זכויות יוצרים: משיר מוגן מוצגות באתר 2–3 שורות בלבד, גם אם ב-lessons.json יש יותר.
+   חל על כל סרטון שהמקור שלו הוא "מילות השיר". שיר חופשי או שיר שיש לו רשות: "free": true ברשומת המקור */
+function songQuote(v, s) {
+  if (!v.yt || s.free || !/מילות השיר/.test(s.ref || '')) return s;
+  const names = [v.poet, (s.ref.split(',')[1] || '').trim()].filter((n) => n && n !== POET_REST);
+  const heading = (p) => /מילות השיר|לחן:|מתוך [״"'׳]|^המקום:|you want it darker|:\s*$|\||\/ ?[א-ת]/.test(p) || names.some((n) => p.includes(n));
+  const all = (s.p || []).map((p) => p.trim()).filter(Boolean);
+  let i = 0;
+  while (i < 3 && i < all.length - 2 && heading(all[i])) i++;
+  const song = all.slice(i);
+  const q = song.slice(0, Math.max(2, Math.min(3, Math.floor(song.length * 0.12)))).map((p) => (p.length > 90 ? p.slice(0, p.lastIndexOf(' ', 90)) : p));
+  if (q.length) q[q.length - 1] = q[q.length - 1].replace(/[\s,;:.–-]+$/, '') + '…';
+  const by = names[1] || names[0];
+  return {
+    ...s,
+    title: cleanTitle(s.title),
+    ref: `שורות הפתיחה${by ? `, ${by}` : ''}. השיר מוגן בזכויות יוצרים ולכן מובא כאן רק ציטוט קצר.`,
+    p: q,
+    urlLabel: 'הסרטון ביוטיוב',
+  };
+}
+
 function sourcesHTML(l) {
   if (!hasSources(l)) return '';
   const body = (l.sources || [])
+    .map((s) => songQuote(l, s))
     .map(
       (s) => `<article class="src">
       <header>
