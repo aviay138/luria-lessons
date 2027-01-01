@@ -88,7 +88,13 @@ const cleanTitle = (t) =>
 const byDate = (a, b) =>
   String(a.date || '').localeCompare(String(b.date || '')) || String(a.id).localeCompare(String(b.id), 'en', { numeric: true });
 
-const rawLessons = (data.lessons || []).slice().sort(byDate).map((l) => ({ ...l, sub: subjectSlug(l) }));
+/* אורך בשניות לשיעורים שאין להם duration ב-lessons.json. ערך ב-lessons.json תמיד קודם */
+const DUR = JSON.parse(readFileSync(join(ROOT, 'durations.json'), 'utf8'));
+
+const rawLessons = (data.lessons || [])
+  .slice()
+  .sort(byDate)
+  .map((l) => ({ ...l, duration: l.duration || DUR[l.id] || 0, sub: subjectSlug(l) }));
 const poetOf = (v) => (POETS.find(([re]) => re.test(v.title)) || [null, POET_REST])[1];
 const rawVideos = (data.videos || []).map((v) => ({ ...v, title: cleanTitle(v.title), poet: poetOf(v) }));
 const poets = [...POETS.map((p) => p[1]), POET_REST]
@@ -482,6 +488,10 @@ function scheduleHTML(t, { home = false } = {}) {
 
 /* ---------------------------------------------------------------- home */
 
+/* הנוסח שהרב אומר בפתיחת השיעור, כפי שנשמע בהקלטות l13, l14 ו-l28 */
+const BLESSING =
+  '<b>יְהִי רָצוֹן</b> מִלְּפָנֶיךָ ה׳ אֱלֹהֵינוּ וֵאלֹהֵי אֲבוֹתֵינוּ, שֶׁלֹּא יֶאֱרַע דְּבַר תַּקָּלָה עַל יָדֵינוּ, וְלֹא נִכָּשֵׁל בִּדְבַר הֲלָכָה, וְיִשְׂמְחוּ בָנוּ חֲבֵרֵינוּ, שֶׁלֹּא נֹאמַר עַל טָמֵא טָהוֹר וְלֹא עַל טָהוֹר טָמֵא, וְלֹא עַל מֻתָּר אָסוּר וְלֹא עַל אָסוּר מֻתָּר, וְלֹא יִכָּשְׁלוּ חֲבֵרֵינוּ בִּדְבַר הֲלָכָה וְנִשְׂמַח בָּהֶם. שֶׁנֶּאֱמַר: כִּי ה׳ יִתֵּן חָכְמָה, מִפִּיו דַּעַת וּתְבוּנָה. גַּל עֵינַי וְאַבִּיטָה נִפְלָאוֹת מִתּוֹרָתֶךָ.';
+
 const scheduled = frames.find((t) => t.schedule && t.schedule.meetings && t.schedule.meetings.length);
 const first = lessons.find((l) => l.audio);
 
@@ -490,11 +500,14 @@ const homeBody = `<section class="hero">
     <img class="portrait" src="/assets/img/rav-oval.webp" alt="${RAV}" width="496" height="648" fetchpriority="high">
     <div class="hero-t">
       <h1><span>שיעורי הרב</span> <span>אב״י לוריא</span></h1>
-      <p>הקלטות מלאות ומקורות מנוקדים, מסודרים לפי נושאים.</p>
+    </div>
+    <div class="blessing">
+      <h2>ברכת בית המדרש</h2>
+      <p>${BLESSING}</p>
     </div>
     ${
       first
-        ? `<div class="listen" data-player data-hero data-id="${esc(first.id)}" data-src="/${esc(first.audio)}" data-dur="${first.duration || 0}">
+        ? `<div class="listen" data-player data-hero data-id="${esc(first.id)}" data-src="${AUDIO_BASE}${esc(first.audio)}" data-dur="${first.duration || 0}">
       <button class="pbtn" type="button" data-act="toggle" aria-label="ניגון">${IC.play}${IC.pause}</button>
       <a class="listen-t" href="${lessonHref(first)}"><small data-hero-k>${esc(subjectOf(first).name)}</small><b data-hero-t>${esc(first.title)}</b></a>
       ${seekHTML(first)}

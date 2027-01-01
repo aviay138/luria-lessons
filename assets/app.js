@@ -109,7 +109,7 @@
     if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: CUR.title, artist: 'הרב אב״י לוריא', album: CUR.sub,
-      artwork: [{ src: '/assets/img/rav.jpg', sizes: '480x480', type: 'image/jpeg' }],
+      artwork: [{ src: '/assets/img/rav-about.webp', sizes: '620x620', type: 'image/webp' }],
     });
     var set = function (k, f) { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) {} };
     set('play', function () { play(); });
