@@ -89,7 +89,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : '<meta name="robot
 <link rel="preload" href="${prefix}fonts/noto-serif-hebrew-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${prefix}fonts/assistant-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${prefix}fonts/ruhl-he-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${prefix}assets/style.css?v=3">
+<link rel="stylesheet" href="${prefix}assets/style.css?v=4">
 ${extraHead}
 </head>
 <body class="${bodyClass}">
