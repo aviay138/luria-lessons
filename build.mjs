@@ -155,8 +155,12 @@ const IC = {
   // האתר נקרא מימין לשמאל: הבא נמצא משמאל
   next: svg('<path d="M18 5.2v13.6L8.4 12zM5.4 5.2h2v13.6h-2z"/>'),
   prev: svg('<path d="M6 5.2v13.6l9.6-6.8zM16.6 5.2h2v13.6h-2z"/>'),
+  me: svg('<path d="M12 3.5a4.25 4.25 0 1 0 0 8.5 4.25 4.25 0 0 0 0-8.5zm0 2a2.25 2.25 0 1 1 0 4.5 2.25 2.25 0 0 1 0-4.5zM12 13.5c-4.6 0-8 2.6-8 6v1h16v-1c0-3.4-3.4-6-8-6zm0 2c2.9 0 5.100 1.200 5.800 3H6.200c.7-1.800 2.900-3 5.800-3z"/>'),
   search: svg('<path d="M10.5 4a6.5 6.5 0 1 0 4 11.6l4.5 4.5 1.4-1.4-4.5-4.5A6.5 6.5 0 0 0 10.5 4zm0 2a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/>'),
 };
+
+const GOOGLE =
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.500 0 6.600 1.200 9 3.600l6.700-6.700C35.600 2.600 30.200 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.800 6.100C12.300 13.200 17.600 9.500 24 9.500z"/><path fill="#4285F4" d="M46.100 24.600c0-1.600-.1-2.800-.4-4.100H24v7.800h12.500c-.3 2.100-1.600 5.200-4.700 7.300l7.600 5.900c4.500-4.200 6.700-10.300 6.700-16.900z"/><path fill="#FBBC05" d="M10.400 28.700c-.5-1.500-.8-3-.8-4.700s.3-3.200.8-4.700l-7.800-6.100C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.800-6.100z"/><path fill="#34A853" d="M24 48c6.200 0 11.500-2 15.400-5.600l-7.600-5.900c-2 1.400-4.700 2.400-7.800 2.400-6.400 0-11.700-3.700-13.600-8.900l-7.800 6.100C6.500 42.600 14.600 48 24 48z"/></svg>';
 
 /* ---------------------------------------------------------------- shell */
 
@@ -197,8 +201,9 @@ ${extraHead}</head>
     <a class="brand" href="/">${RAV}</a>
     <nav class="nav" aria-label="ניווט ראשי">
       ${link('topics', '/#topics', 'נושאים')}
-      ${link('lessons', '/lessons.html', 'כל השיעורים')}
+      ${link('lessons', '/lessons.html', 'שיעורים')}
       ${link('videos', '/videos.html', 'וידאו')}
+      <a class="nav-me" href="/progress.html" aria-label="ההתקדמות שלי" title="ההתקדמות שלי"${nav === 'me' ? ' aria-current="page"' : ''}>${IC.me}</a>
     </nav>
   </div>
 </header>
@@ -209,6 +214,7 @@ ${body}
   <div class="wrap foot-in">
     <p class="foot-name">${esc(site.name)}</p>
     <nav class="foot-nav" aria-label="קישורים נוספים">
+      <a href="/progress.html">ההתקדמות שלי</a>
       <a href="/#about">על האתר</a>
       <a href="/legal.html">נגישות, פרטיות ותנאים</a>
     </nav>
@@ -364,13 +370,16 @@ const rows = (list, opt) => `<ol class="lrows">${list.map((l) => row(l, opt)).jo
 
 const thumb = (v) => `https://i.ytimg.com/vi/${esc(v.yt)}/hqdefault.jpg`;
 const videoCard = (v) => `<li class="vcard" data-lesson-row data-search="${esc(`${v.title} ${v.poet} וידאו שיר`)}">
-    <a href="${videoHref(v)}"><span class="vthumb"><img src="${thumb(v)}" alt="" loading="lazy" width="480" height="360">${IC.play}</span>
-    <span class="vtitle">${esc(v.title)}</span></a>
+    <a href="${videoHref(v)}" data-video="${esc(v.yt)}"><span class="vthumb"><img src="${thumb(v)}" alt="" loading="lazy" width="480" height="360">${IC.play}</span>
+    <span class="vtitle">${esc(v.title)}</span><span class="vseen">צפיתם</span></a>
   </li>`;
 const poetGroups = (lvl = 2) =>
   poets
     .map((p) => `<section class="group" data-group><h${lvl}>${esc(p.name)}</h${lvl}><ul class="vgrid">${p.items.map(videoCard).join('')}</ul></section>`)
     .join('');
+
+/* מזהים לחישוב התקדמות: שיעורים, וסרטונים עם קידומת v: */
+const subIds = (s) => esc([...s.items.map((l) => l.id), ...s.videos.map((v) => `v:${v.yt}`)].join(' '));
 
 /* ---------------------------------------------------------------- lesson page */
 
@@ -438,7 +447,7 @@ function videoPage(v) {
         <a href="https://www.youtube.com/watch?v=${esc(v.yt)}" aria-label="ניגון הסרטון: ${esc(v.title)}"><img src="${thumb(v)}" alt="" width="480" height="360">${IC.play}</a>
       </div>
       <h1 class="h1">${esc(v.title)}</h1>
-      <div class="ctl ctl-v">${step('prev', prev, prev && videoHref(prev))}<span class="vpos">${i + 1} מתוך ${videos.length}</span>${step('next', next, next && videoHref(next))}</div>
+      <div class="ctl ctl-v">${step('prev', prev, prev && videoHref(prev))}<span class="vpos"><span>${i + 1} מתוך ${videos.length}</span><span class="opts"><button type="button" data-seen="${esc(v.yt)}" aria-pressed="false">צפיתי</button></span></span>${step('next', next, next && videoHref(next))}</div>
     </article>
     ${vghost(next, 'next')}
   </div>
@@ -524,7 +533,7 @@ const homeBody = `<section class="hero">
   <h2 id="topics-h" class="h2">הנושאים</h2>
   <ul class="cards">${subjects
     .map(
-      (s) => `<li><a class="card" href="${subHref(s)}" style="--tone:${s.tone};--n:${s.items.length + s.videos.length}" data-ids="${s.items.map((l) => l.id).join(' ')}">
+      (s) => `<li><a class="card" href="${subHref(s)}" style="--tone:${s.tone};--n:${s.items.length + s.videos.length}" data-ids="${subIds(s)}">
       <h3>${esc(s.name)}</h3>
       <p>${esc(s.desc)}</p>
       <span class="card-n">${[s.items.length ? nLessons(s.items.length) : '', s.videos.length ? nVideos(s.videos.length) : ''].filter(Boolean).join(' ו־')}</span>
@@ -532,6 +541,14 @@ const homeBody = `<section class="hero">
     </a></li>`
     )
     .join('')}</ul>
+</section>
+
+<section class="wrap sec me-home" aria-labelledby="me-h">
+  <div>
+    <h2 id="me-h">ההתקדמות שלי</h2>
+    <p data-sum>האתר זוכר אילו שיעורים שמעתם ואיפה עצרתם.</p>
+  </div>
+  <a href="/progress.html">מה שמעתי, ואיך שומרים את זה בכל המכשירים</a>
 </section>
 
 <section class="wrap sec find" id="lessons" aria-labelledby="find-h">
@@ -651,6 +668,57 @@ out(
     .join('')}
   ${videos.length ? `<section class="group" data-group><h2><a href="/videos.html">ביאורים לשירים, בווידאו</a></h2><ul class="vgrid vgrid-s">${videos.map(videoCard).join('')}</ul></section>` : ''}
   <p class="soon" id="none" hidden>אין שיעור שמתאים לחיפוש. נסו מילה אחת מתוך השם.</p>
+</div>`,
+  })
+);
+
+out(
+  'progress.html',
+  shell({
+    title: 'ההתקדמות שלי',
+    desc: 'אילו שיעורים שמעתם, איפה עצרתם, ואיך שומרים את זה בכל המכשירים.',
+    path: '/progress.html',
+    nav: 'me',
+    noindex: true,
+    bodyClass: 'page-topic page-me',
+    body: `<header class="phead"><div class="wrap"><h1>ההתקדמות שלי</h1>
+  <p data-sum>עוד לא סימנתם שיעורים. שיעור ששומעים עד הסוף מסומן לבד, ואפשר גם ללחוץ על ״שמעתי״ בעמוד השיעור.</p>
+  <div class="seek" aria-hidden="true"><div class="coil" data-sum-coil></div></div></div></header>
+<div class="wrap tbody me">
+  <section class="acct" data-account aria-labelledby="acct-h">
+    <div data-acc-off>
+      <h2 id="acct-h">לשמור את ההתקדמות בחשבון</h2>
+      <p>כרגע האתר זוכר מה שמעתם ואיפה עצרתם רק בדפדפן הזה. אם תעברו למכשיר אחר או תנקו את נתוני הדפדפן, זה לא יהיה שם. התחברות עם Google שומרת את זה בחשבון שלכם.</p>
+      <ul>
+        <li><b>ממשיכים מאותה נקודה.</b> עצרתם באמצע שיעור בטלפון? הוא יחכה לכם באותו מקום במחשב.</li>
+        <li><b>יודעים מה כבר שמעתם.</b> השיעורים ששמעתם והסרטונים שצפיתם בהם מסומנים בכל נושא.</li>
+        <li><b>לא מתחילים מחדש</b> כשמחליפים טלפון או דפדפן.</li>
+      </ul>
+      <button class="g-btn" type="button" data-acc-in disabled>${GOOGLE}<span data-acc-label>התחברות עם Google</span></button>
+      <p class="acct-s">לא חובה להתחבר, וכל השיעורים פתוחים גם בלי זה. נשמרים רק נתוני ההתקדמות, והשם והתמונה מחשבון Google. <a href="/legal.html#privacy">עוד על פרטיות</a></p>
+    </div>
+    <div data-acc-on hidden>
+      <h2>מחוברים בתור <span data-acc-name></span></h2>
+      <p data-acc-time></p>
+      <p>בכל מכשיר שתתחברו בו עם אותו חשבון תמצאו את השיעורים ששמעתם, ותמשיכו מאיפה שעצרתם.</p>
+      <button class="g-btn" type="button" data-acc-out>התנתקות</button>
+      <p class="acct-s">אחרי התנתקות ההתקדמות נשארת גם בדפדפן הזה. <a href="/legal.html#privacy">עוד על פרטיות</a></p>
+    </div>
+    <p class="acct-note" data-acc-note role="status"></p>
+  </section>
+  <section class="me-open" aria-labelledby="open-h">
+    <h2 id="open-h">להמשיך להאזין</h2>
+    <ol class="lrows" data-open></ol>
+    <p class="soon" data-open-none>אין שיעור שעצרתם באמצע. <a href="/#topics">לבחירת שיעור לפי נושא</a></p>
+  </section>
+  <section class="me-subs" aria-labelledby="subs-h">
+    <h2 id="subs-h">לפי נושאים</h2>
+    <ul>${subjects
+      .map(
+        (s) => `<li><a href="${subHref(s)}" style="--tone:${s.tone};--n:${s.items.length + s.videos.length}" data-ids="${subIds(s)}"><b>${esc(s.name)}</b><span data-of>0 מתוך ${s.items.length + s.videos.length}</span><span class="winds" aria-hidden="true"><i></i></span></a></li>`
+      )
+      .join('')}</ul>
+  </section>
 </div>`,
   })
 );

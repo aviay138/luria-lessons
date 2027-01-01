@@ -1,8 +1,8 @@
 /* שיעורי הרב אב״י לוריא: התחברות עם גוגל ושמירת ההתקדמות בין מכשירים.
-   קובץ עצמאי. אינו נוגע בעיצוב ואינו משנה את app.js:
-   הוא קורא וכותב את אותם מפתחות localStorage שהנגן כבר משתמש בהם
+   הממשק יושב בעמוד "ההתקדמות שלי" (האלמנט data-account, התבנית ב-build.mjs). אין כפתור צף.
+   הקובץ קורא וכותב את אותם מפתחות localStorage שהנגן כבר משתמש בהם
    (luria:pos:<id>, luria:done:<id>, luria:now), ומסנכרן אותם לחשבון המשתמש.
-   אנונימי = אפס בקשות רשת. Firebase נטען רק אחרי לחיצה או כשכבר יש התחברות. */
+   Firebase נטען רק בעמוד ההתקדמות, או כשכבר יש התחברות. */
 (function () {
   'use strict';
 
@@ -16,10 +16,11 @@
   };
   var SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
   var P = 'luria:pos:', D = 'luria:done:', NOW = 'luria:now';
-  var META = 'luria:syncmeta', HINT = 'luria:sync', ONCE = 'luria:synced';
+  var META = 'luria:syncmeta', HINT = 'luria:sync';
 
   var busy = false;          // כותב בעצמו, לא לתעד זמנים
-  var fb = null;             // מודולי Firebase אחרי טעינה
+  var fb = null;             // מודולי Firebase, רק אחרי שהטעינה הסתיימה
+  var loading = null;        // ההבטחה של הטעינה
   var user = null;
   var pushing = 0, pushTimer = 0;
   var applying = false;
@@ -123,12 +124,14 @@
   /* ---------------------------------------------------- דחיפת שינויים */
   function schedulePush(fast) {
     if (!user) return;
+    if (pushTimer && !fast) return;   // בזמן האזנה: לכל היותר כתיבה אחת בדקה
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(push, fast ? 3000 : 45000);
+    pushTimer = setTimeout(push, fast ? 3000 : 60000);
   }
   function push() {
     if (!user || !fb) return;
     clearTimeout(pushTimer);
+    pushTimer = 0;
     var items = collect(), now = nowLocal();
     pushing++;
     fb.s.setDoc(fb.s.doc(fb.db, 'users', user.uid), {
@@ -137,27 +140,33 @@
       name: user.displayName || '',
       photo: user.photoURL || '',
       updated: fb.s.serverTimestamp()
-    }, { merge: true }).catch(function () {}).then(function () {
+    }, { merge: true }).then(function () {
       pushing--;
+      saved();
+    }, function () {
+      pushing--;
+      if (user) notSaved();
     });
   }
 
   /* ---------------------------------------------------- טעינת Firebase */
   function load() {
-    if (fb) return fb;
-    fb = Promise.all([
+    if (loading) return loading;
+    loading = Promise.all([
       import(SDK + 'firebase-app.js'),
       import(SDK + 'firebase-auth.js'),
       import(SDK + 'firebase-firestore.js')
     ]).then(function (m) {
       var app = m[0].initializeApp(CFG);
-      var auth = m[1].getAuth(app);
       var db = m[2].initializeFirestore(app, {
         localCache: m[2].persistentLocalCache({ tabManager: m[2].persistentMultipleTabManager() })
       });
-      return { a: m[1], s: m[2], auth: auth, db: db };
+      fb = { a: m[1], s: m[2], auth: m[1].getAuth(app), db: db };
+      fb.a.onAuthStateChanged(fb.auth, onUser);
+      return fb;
     });
-    return fb;
+    loading.catch(function () { loading = null; });
+    return loading;
   }
 
   /* ---------------------------------------------------- מהחשבון למכשיר */
@@ -166,29 +175,31 @@
     var ref = fb.s.doc(fb.db, 'users', user.uid);
     fb.s.getDoc(ref).then(function (snap) {
       var data = snap.exists() ? (snap.data() || {}) : {};
-      var local = collect();
-      var merged = merge(local, data.items || {});
-      var changed = apply(merged, data.now || null);
+      var merged = merge(collect(), data.items || {});
+      var mine = nowLocal();
+      var now = data.now && (data.now.nt || 0) > (mine.nt || 0) ? data.now : mine;
+      if (apply(merged, data.now || null)) window.dispatchEvent(new Event('luria:progress'));
       return fb.s.setDoc(ref, {
         items: merged,
-        now: data.now && data.now.nt ? data.now : nowLocal(),
+        now: now,
         name: user.displayName || '',
         photo: user.photoURL || '',
         updated: fb.s.serverTimestamp()
-      }, { merge: true }).then(function () {
-        if (changed && !sessionStorage.getItem(ONCE)) {
-          try { sessionStorage.setItem(ONCE, '1'); } catch (e) {}
-          location.reload();
-        }
-      });
-    }).catch(function (e) {
-      paint('error', e);
-    });
+      }, { merge: true });
+    }).then(saved).catch(notSaved);
+  }
+  function saved() {
+    savedAt = new Date();
+    paint('on');
+  }
+  function notSaved() {
+    paint('on', 'השמירה בחשבון לא הצליחה כרגע. ההתקדמות שמורה בדפדפן הזה, וננסה שוב בפתיחה הבאה של האתר.');
   }
 
-  /* ---------------------------------------------------- ממשק קטן */
-  var wrap, btn, panel, note, styles = false;
+  /* ---------------------------------------------------- הממשק בעמוד ההתקדמות */
+  var state = 'load', message = '', savedAt = null;
 
+<<<<<<< Updated upstream
   function css() {
     if (styles) return;
     styles = true;
@@ -239,24 +250,37 @@
       btn.innerHTML = avatar(user) + '<span>' + ((user && user.displayName) ? user.displayName.split(' ')[0] : 'מחובר') + '</span>';
       btn.setAttribute('aria-label', 'החשבון המחובר: ' + ((user && user.displayName) || '') + '. לחיצה תפתח אפשרויות');
       btn.disabled = false;
+=======
+  function paint(next, msg) {
+    if (next) { state = next; message = msg || ''; }
+    var box = document.querySelector('[data-account]');
+    if (!box) return;
+    var on = state === 'on' && user;
+    var $ = function (k) { return box.querySelector('[data-acc-' + k + ']'); };
+    $('off').hidden = !!on;
+    $('on').hidden = !on;
+    var b = $('in');
+    b.disabled = state === 'load' || state === 'busy';
+    $('label').textContent = state === 'busy' ? 'מתחברים…' : 'התחברות עם Google';
+    if (on) {
+      $('name').textContent = user.displayName || user.email || 'חשבון Google';
+      $('time').textContent = savedAt
+        ? 'ההתקדמות נשמרה בחשבון בשעה ' + savedAt.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '.'
+        : 'שומרים את ההתקדמות בחשבון…';
+>>>>>>> Stashed changes
     }
-    if (err) {
-      if (!note) { note = document.createElement('p'); note.className = 'lsync-err'; wrap.appendChild(note); }
-      note.textContent = err;
-    } else if (note) { note.textContent = ''; }
+    $('note').textContent = message;
   }
 
-  function panelOn() {
-    css();
-    if (panel) { panel.remove(); panel = null; return; }
-    panel = document.createElement('div');
-    panel.className = 'lsync-p';
-    panel.innerHTML = '<p>ההתקדמות נשמרת בחשבון Google שלך: אילו שיעורים שמעתם ואיפה עצרתם. רק זה נשמר.</p>' +
-      '<button type="button">התנתקות</button>';
-    panel.querySelector('button').addEventListener('click', function () {
-      panel.remove(); panel = null;
-      if (fb) fb.a.signOut(fb.auth);
+  /* נקרא בכל כניסה לעמוד. הטעינה מוקדמת, כדי שחלון ההתחברות ייפתח ישר מהלחיצה */
+  function mount() {
+    var here = document.querySelector('[data-account]');
+    if (!here && !rd(HINT)) return;
+    paint();
+    load().catch(function () {
+      paint('fail', 'אי אפשר להתחבר כרגע. ייתכן שהרשת או הסינון במכשיר חוסמים את Google. ההתקדמות ממשיכה להישמר בדפדפן הזה.');
     });
+<<<<<<< Updated upstream
     wrap.appendChild(panel);
   }
 
@@ -290,46 +314,51 @@
       x.a.getRedirectResult(x.auth).catch(function () {});
       x.a.onAuthStateChanged(x.auth, onUser);
     }).catch(function () { paint('off'); });
+=======
+>>>>>>> Stashed changes
   }
 
   /* ---------------------------------------------------- התחברות */
+  var ERR = {
+    'auth/popup-closed-by-user': '',
+    'auth/cancelled-popup-request': '',
+    'auth/popup-blocked': 'הדפדפן חסם את חלון ההתחברות. אפשרו חלונות קופצים לאתר הזה ולחצו שוב.',
+    'auth/unauthorized-domain': 'ההתחברות עוד לא הופעלה בכתובת הזאת.',
+    'auth/network-request-failed': 'אין חיבור ל-Google כרגע. בדקו את הרשת ולחצו שוב.'
+  };
   function signIn() {
+    if (!fb) { paint('load'); mount(); return; }
+    var p = new fb.a.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
     paint('busy');
-    load().then(function (x) {
-      var p = new x.a.GoogleAuthProvider();
-      p.setCustomParameters({ prompt: 'select_account' });
-      return x.a.signInWithPopup(x.auth, p).catch(function (e) {
-        var c = (e && e.code) || '';
-        if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') {
-          return x.a.signInWithRedirect(x.auth, p);
-        }
-        throw e;
-      }).then(function () {
-        x.a.onAuthStateChanged(x.auth, onUser);
-      });
-    }).catch(function (e) {
+    fb.a.signInWithPopup(fb.auth, p).catch(function (e) {
       var c = (e && e.code) || '';
-      paint('off', c === 'auth/unauthorized-domain' ? 'ההתחברות אינה זמינה כרגע באתר הזה.' :
-        c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? '' :
-        'ההתחברות לא הצליחה. אפשר לנסות שוב.');
-      if (!c || (c !== 'auth/popup-closed-by-user' && c !== 'auth/cancelled-popup-request')) {
-        setTimeout(function () { paint(user ? 'on' : 'off'); }, 6000);
-      }
+      paint(user ? 'on' : 'off', c in ERR ? ERR[c] : 'ההתחברות לא הצליחה. אפשר לנסות שוב.');
     });
   }
 
   function onUser(u) {
-    if (u) {
-      user = u;
+    user = u || null;
+    savedAt = null;
+    if (user) {
       wr(HINT, '1');
       paint('on');
       sync();
     } else {
-      user = null;
       try { localStorage.removeItem(HINT); } catch (e) {}
       paint('off');
     }
   }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-acc-in]')) signIn();
+    if (e.target.closest('[data-acc-out]') && fb) {
+      push();
+      fb.a.signOut(fb.auth);
+    }
+  });
+  window.addEventListener('luria:page', mount);
 
   /* ---------------------------------------------------- מעקב אחרי שינויים */
   try {
@@ -351,7 +380,7 @@
     else if (k.indexOf(D) === 0) { id = k.slice(D.length); setMeta(id, 'dt', t); fast = true; }
     else if (k === NOW) {
       var m = meta(); m.now = m.now || {}; m.now.nt = t;
-      busy = true; wr(META, JSON.stringify(m)); busy = false; fast = true;
+      busy = true; wr(META, JSON.stringify(m)); busy = false;
     } else return;
     if (user) schedulePush(fast);
   }
@@ -361,6 +390,5 @@
   });
   window.addEventListener('pagehide', function () { if (user) push(); });
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui);
-  else ui();
+  mount();
 })();

@@ -245,29 +245,82 @@
       });
     }
 
-    $$('[data-lesson-row]', page).forEach(function (r) {
-      var id = r.getAttribute('data-lesson-row');
-      var bar = $('.lbar i', r);
-      if (!id || !bar) return;
-      var it = LIST[indexOf(id)];
-      var p = store.get(LS.done + id, '') === '1' ? 1 : it && it.dur ? savedPos(id) / it.dur : 0;
-      bar.style.width = Math.min(100, p * 100) + '%';
-    });
-    $$('[data-ids]', page).forEach(function (c) {
-      var ids = c.getAttribute('data-ids').split(' ').filter(Boolean);
-      var n = ids.filter(function (id) { return store.get(LS.done + id, '') === '1'; }).length;
-      var w = $('.winds', c);
-      if (w) w.style.setProperty('--done', n / (parseFloat(c.style.getPropertyValue('--n')) || 1));
-    });
-
+    marks();
     schedule();
     search();
     zoom(0);
     deck = $('[data-deck]', page);
     if (deck) deckSetup(deck);
     sync();
+    window.dispatchEvent(new Event('luria:page'));
   }
 
+  /* ---------------- מה כבר שמעתם, צפיתם ואיפה עצרתם ---------------- */
+  function isDone(id) { return store.get(LS.done + id, '') === '1'; }
+  function marks() {
+    $$('[data-lesson-row]', page).forEach(function (r) {
+      var id = r.getAttribute('data-lesson-row');
+      var bar = $('.lbar i', r);
+      if (!id || !bar) return;
+      var it = LIST[indexOf(id)];
+      var p = isDone(id) ? 1 : it && it.dur ? savedPos(id) / it.dur : 0;
+      bar.style.width = Math.min(100, p * 100) + '%';
+    });
+    $$('[data-ids]', page).forEach(function (c) {
+      var ids = c.getAttribute('data-ids').split(' ').filter(Boolean);
+      var n = ids.filter(isDone).length;
+      var w = $('.winds', c);
+      if (w) w.style.setProperty('--done', n / (ids.length || 1));
+      var of = $('[data-of]', c);
+      if (of) of.textContent = n + ' מתוך ' + ids.length;
+    });
+    $$('[data-video]', page).forEach(function (a) { a.classList.toggle('is-seen', isDone('v:' + a.getAttribute('data-video'))); });
+    $$('[data-seen]', page).forEach(function (b) { b.setAttribute('aria-pressed', String(isDone('v:' + b.getAttribute('data-seen')))); });
+    progress();
+  }
+
+  /* עמוד ההתקדמות, והשורה בעמוד הבית */
+  function progress() {
+    var sum = $('[data-sum]', page);
+    if (!sum) return;
+    var heard = LIST.filter(function (l) { return isDone(l.id); }).length;
+    var seen = 0;
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(LS.done + 'v:') === 0 && localStorage.getItem(k) === '1') seen++; } } catch (e) {}
+    var meta = {};
+    try { meta = JSON.parse(store.get('luria:syncmeta', '{}')) || {}; } catch (e) {}
+    var open = LIST.filter(function (l) { return l.src && !isDone(l.id) && savedPos(l.id) > 10; })
+      .sort(function (a, b) { return ((meta[b.id] || {}).pt || 0) - ((meta[a.id] || {}).pt || 0); });
+    var bits = [];
+    if (heard) bits.push('שמעתם ' + (heard === 1 ? 'שיעור אחד' : heard + ' שיעורים') + ' מתוך ' + LIST.length);
+    if (seen) bits.push('צפיתם ב' + (seen === 1 ? 'סרטון אחד' : '־' + seen + ' סרטונים'));
+    if (open.length) bits.push(open.length === 1 ? 'שיעור אחד באמצע' : open.length + ' שיעורים באמצע');
+    if (bits.length) sum.textContent = bits.join(', ') + '.';
+    var coil = $('[data-sum-coil]', page);
+    if (coil) coil.style.setProperty('--p', (heard / (LIST.length || 1)) * 100 + '%');
+    var list = $('[data-open]', page);
+    if (!list) return;
+    list.textContent = '';
+    open.slice(0, 8).forEach(function (l) {
+      var li = document.createElement('li');
+      li.innerHTML = '<a class="lrow"><span class="ltitle"></span><span class="lsub"><span></span><span></span></span><span class="lbar" aria-hidden="true"><i></i></span></a>';
+      $('a', li).href = l.href;
+      $('.ltitle', li).textContent = l.title;
+      var sub = $$('.lsub span', li);
+      sub[0].textContent = l.sub;
+      if (l.dur) {
+        sub[1].textContent = 'נשארו ' + Math.max(1, Math.round((l.dur - savedPos(l.id)) / 60)) + ' דקות';
+        $('.lbar i', li).style.width = Math.min(100, savedPos(l.id) / l.dur * 100) + '%';
+      }
+      list.appendChild(li);
+    });
+    $('[data-open-none]', page).hidden = open.length > 0;
+  }
+  /* התקדמות שהגיעה מהחשבון */
+  window.addEventListener('luria:progress', function () {
+    if (!CUR) try { var n = JSON.parse(store.get(LS.now, 'null')); if (n && indexOf(n.id) > -1) CUR = LIST[indexOf(n.id)]; } catch (e) {}
+    marks();
+    sync();
+  });
   /* המפגש הבא נקבע לפי היום בישראל, גם אם האתר לא נבנה מחדש */
   function schedule() {
     $$('[data-sched]', page).forEach(function (s) {
@@ -439,6 +492,7 @@
       if (hash && !o.pop) hash.scrollIntoView();
       else window.scrollTo(0, o.y || 0);
       say(document.title.split(' · ')[0]);
+      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: location.pathname, title: document.title });
       busy = false;
       if (wanted) { var w = wanted; wanted = null; go(w[0], w[1]); }
     }).catch(function () { location.href = u.href; });
@@ -468,6 +522,13 @@
       }
       return;
     }
+    var sb = e.target.closest('[data-seen]');
+    if (sb) {
+      var vid = 'v:' + sb.getAttribute('data-seen');
+      store.set(LS.done + vid, isDone(vid) ? '0' : '1');
+      marks();
+      return;
+    }
     var z = e.target.closest('[data-zoom]');
     if (z) { zoom(parseInt(z.getAttribute('data-zoom'), 10)); return; }
 
@@ -480,6 +541,8 @@
     if (v) {
       e.preventDefault();
       A.pause();
+      store.set(LS.done + 'v:' + v.getAttribute('data-yt'), '1');
+      marks();
       var f = document.createElement('iframe');
       f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.getAttribute('data-yt')) + '?autoplay=1&rel=0&playsinline=1';
       f.title = v.getAttribute('data-title');
