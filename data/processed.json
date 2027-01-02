@@ -184,6 +184,16 @@
    "driveId": "1q4XAvgYwzYW3PECHDHECkee9sLa-vWHt",
    "lid": "l37",
    "name": "עותק של ב'ה -'ליבו לבית' לימוד הכנה לסוכות ה'תשפ'ו הבעל'ט.m4a"
+  },
+  {
+   "driveId": "1LUR9iSbmS7VYGXJPzEW0nOP6ErxLFjtj",
+   "lid": "l45",
+   "name": "ב'ה מד' צפ' תורה ז תניינא 'כי מרחמם ינהגם' אות ג'.m4a"
+  },
+  {
+   "driveId": "19QmRSmJvQteHn0o-CpjhqSP3DY7wjcbc",
+   "lid": "l41",
+   "name": "ב'ה מד' צפת'ו תורה ז' תניינא 'כי מרחמם ינהגם' א'.m4a"
   }
  ],
  "note": "Drive file ids already downloaded and put through the pipeline. A folder listing is diffed against this list.",
@@ -234,5 +244,13 @@
  "1z7pM-k-VcXB45elm-nUY1WQXPMboEK02": {
   "processed": "2027-01-01",
   "status": "published"
+ },
+ "1LUR9iSbmS7VYGXJPzEW0nOP6ErxLFjtj": {
+  "processed": "2027-01-02",
+  "status": "duplicate"
+ },
+ "19QmRSmJvQteHn0o-CpjhqSP3DY7wjcbc": {
+  "processed": "2027-01-02",
+  "status": "duplicate"
  }
 }
